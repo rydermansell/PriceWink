@@ -500,13 +500,22 @@ html.intro .pi{display:flex;flex-direction:column;align-items:center;justify-con
 .cy-loop svg{flex:none}
 
 /* stage */
-.cy-stage{position:relative;z-index:2;height:100%;perspective:1500px;perspective-origin:50% 45%;display:grid;place-items:center}
-.cy-world{position:relative;width:270px;height:560px;transform-style:preserve-3d}
+.cy-stage{position:relative;z-index:2;height:100%;perspective:1100px;perspective-origin:50% 40%;display:grid;place-items:center}
+.cy-world{position:relative;width:270px;height:560px;perspective:1100px;perspective-origin:50% 40%}
 .cy-ph{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
-.cy-ly{position:absolute;inset:0;border-radius:46px;background:linear-gradient(100deg,#3A4558,#8D97A8 18%,#2A3344 40%,#59647A 70%,#1B2333);backface-visibility:visible}
+.cy-ph{--el:40%;--el2:22%}
+.cy-ly{position:absolute;inset:0;border-radius:46px;background:linear-gradient(90deg,hsl(218 12% var(--el2)),hsl(218 14% var(--el)) 6%,hsl(218 10% calc(var(--el) - 12%)) 30%,hsl(218 10% calc(var(--el) - 14%)) 70%,hsl(218 14% var(--el)) 94%,hsl(218 12% var(--el2)));backface-visibility:visible}
+.cy-ly.rim{box-shadow:inset 0 0 0 1.5px hsl(218 20% calc(var(--el) + 22%))}
+.cy-btn{position:absolute;background:hsl(218 14% calc(var(--el) + 6%))}
+.cy-btn{width:4px;border-radius:2px}.cy-btn.r{right:-3px}.cy-btn.l{left:-3px}
+.cy-bump{position:absolute;left:150px;top:20px;width:100px;height:100px;border-radius:30px;background:hsl(218 30% calc(var(--el) - 16%));box-shadow:inset 0 0 0 1px hsl(218 25% calc(var(--el) - 4%))}
+.cy-bump.cap{background:#14223A;transform:rotateY(180deg) translateZ(20px);backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:inset 0 0 0 1px #2C3D5C,inset 0 1px 0 rgba(255,255,255,.12)}
+.cy-bump.cap i{position:absolute;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#5A7099 0,#1A2740 30%,#04070D 62%);box-shadow:0 0 0 3px #26375A,0 0 0 4px #0A1424}
+.cy-bump.cap i:nth-child(1){right:11px;top:11px}.cy-bump.cap i:nth-child(2){right:11px;top:53px}.cy-bump.cap i:nth-child(3){right:53px;top:32px}
+.cy-bump.cap b{position:absolute;left:16px;bottom:16px;width:12px;height:12px;border-radius:50%;background:#E9E2CF;opacity:.7}
 .cy-front,.cy-back{position:absolute;inset:0;border-radius:46px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
-.cy-front{transform:translateZ(8px);background:#0D1320;padding:10px;box-shadow:inset 0 0 0 1.5px #2B3449}
-.cy-back{transform:rotateY(180deg) translateZ(8px);background:linear-gradient(150deg,#1B2B45,#0E1B2E 55%,#0A1424);box-shadow:inset 0 0 0 1.5px #2B3449}
+.cy-front{transform:translateZ(15px);background:#0D1320;padding:10px;box-shadow:inset 0 0 0 1.5px #2B3449}
+.cy-back{transform:rotateY(180deg) translateZ(15px);background:linear-gradient(150deg,#1B2B45,#0E1B2E 55%,#0A1424);box-shadow:inset 0 0 0 1.5px #2B3449}
 .cy-back .cam{position:absolute;top:22px;left:22px;width:96px;height:96px;border-radius:28px;background:#14223A;box-shadow:inset 0 0 0 1px #2C3D5C}
 .cy-back .cam i{position:absolute;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#3B4D6E,#060B14 60%);box-shadow:0 0 0 3px #22324F}
 .cy-back .cam i:nth-child(1){left:11px;top:11px}.cy-back .cam i:nth-child(2){left:11px;top:51px}.cy-back .cam i:nth-child(3){left:51px;top:31px}
@@ -755,7 +764,7 @@ html.intro .pi{display:flex;flex-direction:column;align-items:center;justify-con
         <div class="cy-world" id="cyWorld">
           <div class="cy-ph" id="cyPh">
             <div class="cy-layers"></div>
-            <div class="cy-back"><div class="cam"><i></i><i></i><i></i></div><svg><use href="#mark"/></svg></div>
+            <div class="cy-back"><svg><use href="#mark"/></svg></div><div class="cy-bump cap"><i></i><i></i><i></i><b></b></div>
             <div class="cy-front">
               <div class="cy-island"></div>
               <!-- 1 missed call -->
@@ -1152,7 +1161,8 @@ html.intro .pi{display:flex;flex-direction:column;align-items:center;justify-con
   const N=scr.length;
   document.documentElement.classList.add('js-cy');
   // thickness: stacked rounded layers make a solid slab with real edges
-  const L=sec.querySelector('.cy-layers'); for(let i=0;i<15;i++){const d=document.createElement('div');d.className='cy-ly';d.style.transform='translateZ('+(-7+i)+'px)';L.appendChild(d);}
+  const L=sec.querySelector('.cy-layers'); for(let i=0;i<=28;i++){const d=document.createElement('div');d.className='cy-ly'+(i===0||i===28?' rim':'');d.style.transform='translateZ('+(-14+i)+'px)';if(i>=9&&i<=19)d.innerHTML='<span class="cy-btn r" style="top:170px;height:92px"></span><span class="cy-btn l" style="top:118px;height:30px"></span><span class="cy-btn l" style="top:172px;height:58px"></span><span class="cy-btn l" style="top:240px;height:58px"></span>';L.appendChild(d);}
+  for(let i=1;i<=4;i++){const d=document.createElement('div');d.className='cy-bump';d.style.transform='translateZ('+(-15-i)+'px)';L.appendChild(d);}
 
   const TH=[ // bg, fg, fg2, hl, glow
     ['#0E1B2E','#FFFFFF','#AFC0D8','#FFC933',[255,91,77,.26]],
@@ -1190,14 +1200,15 @@ html.intro .pi{display:flex;flex-direction:column;align-items:center;justify-con
     const g=a[4].map((v,i)=>v+(c[4][i]-v)*t); sec.style.setProperty('--glow','rgba('+g.slice(0,3).map(Math.round)+','+g[3].toFixed(2)+')');
     sec.classList.toggle('lite',(t<.5?a:c)[1]!=='#FFFFFF');
     // phone
-    if(RM){ ph.style.transform='rotateY(-14deg) rotateX(6deg)'; }
+    if(RM){ ph.style.transform='rotateY(-26deg) rotateX(10deg)'; }
     else{
-      const ang=-16+(b0+sp)*360+px*10, lift=Math.sin(Math.PI*sp);
-      ph.style.transform='translateY('+(-34*lift)+'px) translateZ('+(-60*lift)+'px) rotateZ('+(-3+4*lift)+'deg) rotateX('+(7-py*6)+'deg) rotateY('+ang+'deg)';
+      const ra=b0%2?26:-26, rb=(b0+1)%2?26:-26, ang=ra+(rb-ra)*sp+(b0+sp)*360+px*12, lift=Math.sin(Math.PI*sp), sn=Math.abs(Math.sin(ang*Math.PI/180));
+      ph.style.setProperty('--el',(34+30*sn).toFixed(1)+'%'); ph.style.setProperty('--el2',(18+22*sn).toFixed(1)+'%');
+      ph.style.transform='translateY('+(-34*lift)+'px) translateZ('+(-60*lift)+'px) rotateZ('+(-3+4*lift)+'deg) rotateX('+(11-py*6)+'deg) rotateY('+ang+'deg)';
       ph.style.setProperty('--gx',(60-((ang%360+360)%360)/6)+'%');
     }
     // props
-    const sx=narrow?.7:1;
+    const sx=narrow?.62:.84;
     fl.forEach(o=>{
       const d=u-o.b;
       if(RM){ const v=Math.abs(d)<.5?1:0; o.el.style.opacity=v; o.el.style.transform='translate3d('+o.x*sx+'px,'+o.y+'px,'+o.z+'px)'; return; }
