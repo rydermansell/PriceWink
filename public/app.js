@@ -129,8 +129,8 @@ function render() {
 function drawRing(svg, frac) {
   svg.replaceChildren();
   const C = 2 * Math.PI * 14;
-  svg.append(svgEl('circle', { cx: 18, cy: 18, r: 14, fill: 'none', stroke: 'rgba(255,255,255,.08)', 'stroke-width': 4 }));
-  const arc = svgEl('circle', { cx: 18, cy: 18, r: 14, fill: 'none', stroke: '#5B9CFF', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-dasharray': `${Math.max(frac > 0 ? 2 : 0, C * Math.min(1, frac))} ${C}`, transform: 'rotate(-90 18 18)' });
+  svg.append(svgEl('circle', { cx: 18, cy: 18, r: 14, fill: 'none', stroke: 'rgba(55,53,47,.1)', 'stroke-width': 4 }));
+  const arc = svgEl('circle', { cx: 18, cy: 18, r: 14, fill: 'none', stroke: '#2383E2', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-dasharray': `${Math.max(frac > 0 ? 2 : 0, C * Math.min(1, frac))} ${C}`, transform: 'rotate(-90 18 18)' });
   svg.append(arc);
 }
 
@@ -141,17 +141,17 @@ function drawMonths(months) {
   const svg = svgEl('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}` });
   const defs = svgEl('defs', {});
   const g = svgEl('linearGradient', { id: 'barg', x1: 0, y1: 0, x2: 0, y2: 1 });
-  g.append(svgEl('stop', { offset: 0, 'stop-color': '#FFD45C' }), svgEl('stop', { offset: 1, 'stop-color': '#FF9F45' }));
+  g.append(svgEl('stop', { offset: 0, 'stop-color': '#4A9BEA' }), svgEl('stop', { offset: 1, 'stop-color': '#2383E2' }));
   defs.append(g); svg.append(defs);
   const slot = W / months.length, bw = Math.min(40, slot * 0.56);
   months.forEach((m, i) => {
     const bh = m.total ? Math.max(3, (H - top - bottom) * (m.total / max)) : 3;
     const x = slot * i + (slot - bw) / 2, y = H - bottom - bh;
     const last = i === months.length - 1;
-    svg.append(svgEl('rect', { x, y: top, width: bw, height: H - top - bottom, rx: 8, fill: 'rgba(255,255,255,.035)' }));
-    svg.append(svgEl('rect', { x, y, width: bw, height: bh, rx: 8, fill: last ? 'url(#barg)' : m.total ? 'rgba(91,156,255,.75)' : 'rgba(255,255,255,.08)' }));
-    if (m.total) { const t = svgEl('text', { x: x + bw / 2, y: y - 7, 'text-anchor': 'middle', fill: last ? '#FFE08A' : '#BAC3D3', 'font-size': 11.5, 'font-weight': 650 }); t.textContent = money(m.total); svg.append(t); }
-    const l = svgEl('text', { x: x + bw / 2, y: H - 5, 'text-anchor': 'middle', fill: last ? '#F5F3EE' : '#7D889C', 'font-size': 11, 'font-weight': last ? 650 : 400 }); l.textContent = monthLabel(m.month); svg.append(l);
+    svg.append(svgEl('rect', { x, y: top, width: bw, height: H - top - bottom, rx: 5, fill: 'rgba(55,53,47,.04)' }));
+    svg.append(svgEl('rect', { x, y, width: bw, height: bh, rx: 5, fill: last ? 'url(#barg)' : m.total ? 'rgba(55,53,47,.22)' : 'rgba(55,53,47,.08)' }));
+    if (m.total) { const t = svgEl('text', { x: x + bw / 2, y: y - 7, 'text-anchor': 'middle', fill: last ? '#2383E2' : '#5F5E5B', 'font-size': 11.5, 'font-weight': 600 }); t.textContent = money(m.total); svg.append(t); }
+    const l = svgEl('text', { x: x + bw / 2, y: H - 5, 'text-anchor': 'middle', fill: last ? '#37352F' : '#91918E', 'font-size': 11, 'font-weight': last ? 600 : 400 }); l.textContent = monthLabel(m.month); svg.append(l);
   });
   el.append(svg);
 }
@@ -473,21 +473,21 @@ function renderSim() {
   const x = (i) => M.l + (W - M.l - M.r) * i / 12, y = (v) => H - M.b - (H - M.t - M.b) * v / maxY;
   const svg = svgEl('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}` });
   const defs = svgEl('defs', {}); const g = svgEl('linearGradient', { id: 'simg', x1: 0, y1: 0, x2: 0, y2: 1 });
-  g.append(svgEl('stop', { offset: 0, 'stop-color': '#FFC933', 'stop-opacity': '.3' }), svgEl('stop', { offset: 1, 'stop-color': '#FFC933', 'stop-opacity': '0' })); defs.append(g); svg.append(defs);
+  g.append(svgEl('stop', { offset: 0, 'stop-color': '#2383E2', 'stop-opacity': '.18' }), svgEl('stop', { offset: 1, 'stop-color': '#2383E2', 'stop-opacity': '0' })); defs.append(g); svg.append(defs);
   for (let v = 0; v <= maxY; v += maxY / 4) {
-    svg.append(svgEl('line', { x1: M.l, x2: W - M.r, y1: Math.round(y(v)) + 0.5, y2: Math.round(y(v)) + 0.5, stroke: 'rgba(255,255,255,.06)' }));
-    const t = svgEl('text', { x: M.l - 8, y: y(v) + 4, 'text-anchor': 'end', fill: '#7D889C', 'font-size': 11 }); t.textContent = money(v); svg.append(t);
+    svg.append(svgEl('line', { x1: M.l, x2: W - M.r, y1: Math.round(y(v)) + 0.5, y2: Math.round(y(v)) + 0.5, stroke: 'rgba(55,53,47,.07)' }));
+    const t = svgEl('text', { x: M.l - 8, y: y(v) + 4, 'text-anchor': 'end', fill: '#91918E', 'font-size': 11 }); t.textContent = money(v); svg.append(t);
   }
   const now = new Date();
   const lab = (i) => new Date(now.getFullYear(), now.getMonth() + i, 15).toLocaleDateString('en-US', { month: 'short' });
-  for (let i = 0; i <= 12; i += W < 420 ? 3 : 2) { const t = svgEl('text', { x: x(i), y: H - 4, 'text-anchor': i === 0 ? 'start' : i === 12 ? 'end' : 'middle', fill: '#7D889C', 'font-size': 11 }); t.textContent = i === 0 ? 'Now' : lab(i); svg.append(t); }
-  svg.append(svgEl('line', { x1: M.l, x2: W - M.r, y1: y(PLAN.GOAL), y2: y(PLAN.GOAL), stroke: '#3DD68C', 'stroke-dasharray': '4 5', opacity: '.7' }));
-  const gl = svgEl('text', { x: W - M.r, y: y(PLAN.GOAL) - 6, 'text-anchor': 'end', fill: '#3DD68C', 'font-size': 11, 'font-weight': 650 }); gl.textContent = 'Goal ' + money(PLAN.GOAL); svg.append(gl);
+  for (let i = 0; i <= 12; i += W < 420 ? 3 : 2) { const t = svgEl('text', { x: x(i), y: H - 4, 'text-anchor': i === 0 ? 'start' : i === 12 ? 'end' : 'middle', fill: '#91918E', 'font-size': 11 }); t.textContent = i === 0 ? 'Now' : lab(i); svg.append(t); }
+  svg.append(svgEl('line', { x1: M.l, x2: W - M.r, y1: y(PLAN.GOAL), y2: y(PLAN.GOAL), stroke: '#448361', 'stroke-dasharray': '4 5', opacity: '.7' }));
+  const gl = svgEl('text', { x: W - M.r, y: y(PLAN.GOAL) - 6, 'text-anchor': 'end', fill: '#448361', 'font-size': 11, 'font-weight': 600 }); gl.textContent = 'Goal ' + money(PLAN.GOAL); svg.append(gl);
   const line = pts.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
   svg.append(svgEl('path', { d: `${line}L${x(12)},${H - M.b}L${x(0)},${H - M.b}Z`, fill: 'url(#simg)' }));
-  svg.append(svgEl('path', { d: line, fill: 'none', stroke: '#FFC933', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }));
-  if (hit > 0 && hit <= 12) svg.append(svgEl('circle', { cx: x(hit), cy: y(all[hit]), r: 5, fill: '#3DD68C', stroke: '#111A2B', 'stroke-width': 2 }));
-  const dot = svgEl('circle', { r: 4.5, fill: '#FFC933', stroke: '#111A2B', 'stroke-width': 2, opacity: 0 }); svg.append(dot);
+  svg.append(svgEl('path', { d: line, fill: 'none', stroke: '#2383E2', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }));
+  if (hit > 0 && hit <= 12) svg.append(svgEl('circle', { cx: x(hit), cy: y(all[hit]), r: 5, fill: '#448361', stroke: '#fff', 'stroke-width': 2 }));
+  const dot = svgEl('circle', { r: 4.5, fill: '#2383E2', stroke: '#fff', 'stroke-width': 2, opacity: 0 }); svg.append(dot);
   const tip = h('div', 'tip-pop');
   const hitArea = svgEl('rect', { x: M.l, y: 0, width: Math.max(0, W - M.l - M.r), height: H, fill: 'transparent' });
   const show = (ev) => {
