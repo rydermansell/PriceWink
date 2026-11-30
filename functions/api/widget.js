@@ -1,0 +1,19 @@
+import { json, safeEqual, loadItems, loadStripe, loadCalendar, summarize } from '../../lib/core.js';
+
+// Headline numbers for the home-screen widget. Needs ?key= matching WIDGET_KEY; never returns names of clients or deals.
+export async function onRequestGet({ request, env }) {
+  const key = new URL(request.url).searchParams.get('key') || '';
+  if (!env.WIDGET_KEY || !safeEqual(key, env.WIDGET_KEY)) {
+    await new Promise((r) => setTimeout(r, 400));
+    return json({ error: 'Bad widget key' }, 401);
+  }
+  const [items, stripe, cal] = await Promise.all([loadItems(env), loadStripe(env), loadCalendar(env, 2)]);
+  const s = summarize(items, stripe);
+  const next = cal.events.find((e) => !e.allDay && Date.parse(e.start) > Date.now());
+  return json({
+    monthLabel: s.monthLabel, thisMonth: s.thisMonth, lastMonth: s.lastMonth, goal: s.goal, goalPct: s.goalPct,
+    mrr: s.mrr, coldDeals: s.coldDeals,
+    next: next ? { title: next.title, start: next.start } : null,
+    updated: new Date().toISOString(),
+  });
+}

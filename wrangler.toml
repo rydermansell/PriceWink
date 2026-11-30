@@ -1,0 +1,8 @@
+name = "pricewink-dash"
+pages_build_output_dir = "public"
+compatibility_date = "2024-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pricewink-dash"
+database_id = "dab501d3-8adf-4428-b8a8-6e20984d2c41"
