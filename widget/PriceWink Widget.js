@@ -24,44 +24,23 @@ async function getData() {
   return d;
 }
 
-// Background: near-black, a warm glow top-right, and last 6 months of revenue as a faint line.
-function background(spark, W, H) {
+// Background: near-black with one soft warm glow in the top corner.
+function background(W, H) {
   const ctx = new DrawContext();
   ctx.size = new Size(W, H); ctx.opaque = true; ctx.respectScreenScale = false;
   ctx.setFillColor(col(C.bg)); ctx.fillRect(new Rect(0, 0, W, H));
-  for (let i = 14; i >= 1; i--) { const r = i * (H / 14); ctx.setFillColor(col(C.yellow, 0.011)); ctx.fillEllipse(new Rect(W * 0.92 - r, -H * 0.35 - r, r * 2, r * 2)); }
-  for (let i = 10; i >= 1; i--) { const r = i * (H / 18); ctx.setFillColor(col(C.blue, 0.008)); ctx.fillEllipse(new Rect(-r * 0.6, H * 1.05 - r, r * 2, r * 2)); }
-  // faint grid
-  ctx.setFillColor(col("#FFFFFF", 0.025));
-  for (let x = 0; x < W; x += W / 12) ctx.fillRect(new Rect(x, 0, 1, H));
-  const vals = (spark && spark.length > 1) ? spark : [0, 0];
-  const max = Math.max(1, ...vals);
-  const top = H * 0.55, bot = H * 0.98;
-  const pts = vals.map((v, i) => new Point(W * 0.04 + (W * 0.92) * i / (vals.length - 1), bot - (bot - top) * (v / max)));
-  const area = new Path(); area.move(new Point(pts[0].x, H)); pts.forEach((p) => area.addLine(p)); area.addLine(new Point(pts[pts.length - 1].x, H)); area.closeSubpath();
-  ctx.addPath(area); ctx.setFillColor(col(C.yellow, 0.06)); ctx.fillPath();
-  for (const [w, a] of [[10, 0.05], [5, 0.1], [2, 0.45]]) {
-    const line = new Path(); line.move(pts[0]); pts.slice(1).forEach((p) => line.addLine(p));
-    ctx.addPath(line); ctx.setStrokeColor(col(C.yellow, a)); ctx.setLineWidth(w); ctx.strokePath();
-  }
-  const last = pts[pts.length - 1];
-  ctx.setFillColor(col(C.yellow, 0.25)); ctx.fillEllipse(new Rect(last.x - 9, last.y - 9, 18, 18));
-  ctx.setFillColor(col(C.yellow)); ctx.fillEllipse(new Rect(last.x - 4, last.y - 4, 8, 8));
+  for (let i = 24; i >= 1; i--) { const r = i * (H / 20); ctx.setFillColor(col(C.yellow, 0.006)); ctx.fillEllipse(new Rect(W * 0.98 - r, -H * 0.5 - r, r * 2, r * 2)); }
   return ctx.getImage();
 }
 
 function progressBar(pct, width) {
-  const h = 6, pad = 6;
+  const h = 4;
   const ctx = new DrawContext();
-  ctx.size = new Size(width + pad * 2, h + pad * 2); ctx.opaque = false; ctx.respectScreenScale = true;
-  const rr = (x, w, hh, r, c) => { const p = new Path(); p.addRoundedRect(new Rect(x, pad + (h - hh) / 2, w, hh), r, r); ctx.addPath(p); ctx.setFillColor(c); ctx.fillPath(); };
-  rr(pad, width, h, 3, col("#FFFFFF", 0.08));
+  ctx.size = new Size(width, h); ctx.opaque = false; ctx.respectScreenScale = true;
+  const bar = (w, c) => { const p = new Path(); p.addRoundedRect(new Rect(0, 0, w, h), 2, 2); ctx.addPath(p); ctx.setFillColor(c); ctx.fillPath(); };
+  bar(width, col("#FFFFFF", 0.09));
   const w = Math.max(0, Math.min(1, pct / 100)) * width;
-  if (w > 0) {
-    rr(pad - 3, Math.max(w, h) + 6, h + 8, 7, col(C.yellow, 0.12));
-    rr(pad - 1.5, Math.max(w, h) + 3, h + 4, 5, col(C.yellow, 0.2));
-    rr(pad, Math.max(w, h), h, 3, col(C.yellow));
-  }
+  if (w > 0) bar(Math.max(w, h), col(C.yellow));
   return ctx.getImage();
 }
 
@@ -85,12 +64,12 @@ function pill(stack, hex, icon, label, size = 10.5) {
 }
 function stat(stack, icon, hex, value, label) {
   const r = stack.addStack(); r.centerAlignContent();
-  const box = r.addStack(); box.size = new Size(24, 24); box.cornerRadius = 7; box.backgroundColor = col(hex, 0.15); box.centerAlignContent();
-  box.addSpacer(); symbol(box, icon, 12, hex); box.addSpacer();
+  const box = r.addStack(); box.size = new Size(20, 20); box.cornerRadius = 6; box.backgroundColor = col(hex, 0.14); box.centerAlignContent();
+  box.addSpacer(); symbol(box, icon, 10, hex); box.addSpacer();
   r.addSpacer(8);
-  txt(r, value, Font.boldRoundedSystemFont(16), C.ink);
-  r.addSpacer(5);
-  txt(r, label, Font.mediumSystemFont(11), C.muted);
+  const v = r.addStack(); v.layoutVertically();
+  txt(v, value, Font.semiboldRoundedSystemFont ? Font.semiboldRoundedSystemFont(14) : Font.boldRoundedSystemFont(14), C.ink);
+  txt(v, label, Font.mediumSystemFont(9.5), C.muted);
   r.addSpacer();
 }
 
@@ -110,38 +89,38 @@ async function build() {
     txt(w, "Couldn't load. Check the widget key.", Font.systemFont(12), C.body);
     return w;
   }
-  w.backgroundImage = background(d.spark, small ? 340 : 700, small ? 340 : 330);
+  w.backgroundImage = background(small ? 340 : 700, small ? 340 : 330);
 
   const row = w.addStack(); row.layoutHorizontally();
   const left = row.addStack(); left.layoutVertically();
 
-  const head = left.addStack(); head.centerAlignContent();
-  symbol(head, "tag.fill", 11, C.yellow); head.addSpacer(5);
-  txt(head, "MONTHLY REVENUE", Font.semiboldMonospacedSystemFont ? Font.semiboldMonospacedSystemFont(9.5) : Font.mediumMonospacedSystemFont(9.5), C.muted);
-  left.addSpacer(small ? 4 : 3);
-  txt(left, money(d.thisMonth), Font.boldRoundedSystemFont(small ? 36 : 40), C.ink);
-  left.addSpacer(5);
+  txt(left, "Monthly revenue", Font.mediumSystemFont(12), C.muted);
+  left.addSpacer(2);
+  txt(left, money(d.thisMonth), Font.semiboldRoundedSystemFont ? Font.semiboldRoundedSystemFont(small ? 34 : 38) : Font.boldRoundedSystemFont(small ? 34 : 38), C.ink);
+  left.addSpacer(2);
   const diff = (d.thisMonth || 0) - (d.lastMonth || 0);
-  pill(left, diff < 0 ? C.red : C.green, diff < 0 ? "arrow.down.right" : "arrow.up.right", (diff < 0 ? "-" : "+") + short(Math.abs(diff)) + " vs " + String(d.lastLabel || "last month").slice(0, 3));
+  const ch = left.addStack(); ch.centerAlignContent();
+  txt(ch, (diff < 0 ? "\u2212" : "+") + short(Math.abs(diff)), Font.mediumMonospacedSystemFont(10.5), col(diff < 0 ? C.red : C.green));
+  txt(ch, " vs " + String(d.lastLabel || "last month").slice(0, 3), Font.mediumMonospacedSystemFont(10.5), C.muted);
   left.addSpacer();
-  const barW = small ? 118 : 140;
-  left.addImage(progressBar(d.goalPct, barW)).imageSize = new Size(barW + 12, 18);
-  const g = left.addStack(); g.addSpacer(6);
-  txt(g, d.goalPct + "% of " + short(d.goal) + " goal", Font.mediumMonospacedSystemFont(9.5), C.muted);
+  const barW = small ? 124 : 128;
+  left.addImage(progressBar(d.goalPct, barW)).imageSize = new Size(barW, 4);
+  left.addSpacer(5);
+  const g = left.addStack(); g.size = new Size(barW, 0); g.layoutHorizontally();
+  txt(g, "Goal " + short(d.goal), Font.mediumSystemFont(10), C.muted);
+  g.addSpacer();
+  txt(g, d.goalPct + "%", Font.mediumMonospacedSystemFont(10), C.body);
 
   if (!small) {
+    row.addSpacer();
+    const line = row.addStack(); line.size = new Size(1, 0); line.backgroundColor = col("#FFFFFF", 0.07);
     row.addSpacer(14);
-    const right = row.addStack(); right.layoutVertically();
-    stat(right, "phone.fill", C.blue, d.callsToday ?? 0, "calls today");
-    right.addSpacer(7);
-    stat(right, "flame.fill", (d.followUps || 0) ? C.orange : C.green, d.followUps ?? d.coldDeals ?? 0, "follow-ups");
-    right.addSpacer(7);
-    stat(right, "arrow.triangle.2.circlepath", C.purple, short(d.mrr) + "/mo", "recurring");
+    const right = row.addStack(); right.layoutVertically(); right.size = new Size(116, 0);
+    stat(right, "phone.fill", C.blue, d.callsToday ?? 0, "Calls today");
     right.addSpacer();
-    if (d.next) {
-      const df = new DateFormatter(); df.dateFormat = "h:mm";
-      pill(right, C.yellow, "clock.fill", df.string(new Date(d.next.start)) + "  " + d.next.title.replace(/^Optional · /, ""), 10);
-    }
+    stat(right, "flame.fill", (d.followUps || 0) ? C.orange : C.green, d.followUps ?? d.coldDeals ?? 0, "Follow-ups");
+    right.addSpacer();
+    stat(right, "arrow.triangle.2.circlepath", C.purple, short(d.mrr) + "/mo", "Recurring");
   }
   return w;
 }
