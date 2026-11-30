@@ -824,17 +824,18 @@ function openCallSettings() {
 const titleCase = (s) => String(s).replace(/\b\w/g, (c) => c.toUpperCase());
 const normTrade = (t) => titleCase(String(t || '').toLowerCase().split(/[\/,(&]| and /)[0].trim().replace(/\s*(services?|company|co)$/, '').trim());
 const normTown = (t) => titleCase(String(t || '').toLowerCase().split(/[\/,(]/)[0].trim());
+const DEMO = new Set(['interested', 'sent', 'won']);
 function winRates(by) {
   const m = new Map();
   for (const l of state.items.leads) {
     if (!l.called && !l.status) continue;
     const k = by === 'trade' ? normTrade(l.trade) : normTown(l.town);
     if (!k) continue;
-    const r = m.get(k) || { k, called: 0, yes: 0, won: 0 };
-    r.called++; if (['interested', 'sent', 'won'].includes(l.status)) r.yes++; if (l.status === 'won') r.won++;
+    const r = m.get(k) || { k, called: 0, demo: 0, won: 0 };
+    r.called++; if (DEMO.has(l.status)) r.demo++; if (l.status === 'won') r.won++;
     m.set(k, r);
   }
-  return [...m.values()].sort((a, b) => (b.yes / b.called - a.yes / a.called) || b.called - a.called);
+  return [...m.values()].sort((a, b) => (b.won / b.called - a.won / a.called) || (b.demo / b.called - a.demo / a.called) || b.called - a.called);
 }
 function openInsights(by = 'trade') {
   const wrap = h('div', 'ins');
@@ -842,22 +843,29 @@ function openInsights(by = 'trade') {
   for (const [k, t] of [['trade', 'By trade'], ['town', 'By town']]) { const b = h('button', 'seg' + (k === by ? ' on' : ''), t); b.type = 'button'; b.onclick = () => openInsights(k); tabs.append(b); }
   wrap.append(tabs);
   const rows = winRates(by);
-  const called = state.items.leads.filter((l) => l.called || l.status).length;
-  const yes = state.items.leads.filter((l) => ['interested', 'sent', 'won'].includes(l.status)).length;
-  const top = rows.find((r) => r.called >= 3 && r.yes > 0);
-  wrap.append(h('p', 'sentence', top ? `Best so far: ${top.k}, ${top.yes} of ${top.called} said yes. Overall ${yes} of ${called}.` : `${yes} of ${called} businesses you’ve reached said yes so far.`));
+  const reached = state.items.leads.filter((l) => l.called || l.status);
+  const demo = reached.filter((l) => DEMO.has(l.status)).length, won = reached.filter((l) => l.status === 'won').length;
+  const sum = h('div', 'ins-sum');
+  for (const [v, t, c] of [[reached.length, 'called', ''], [demo, 'took a demo', 'b'], [won, 'signed', 'g']]) { const d = h('div', c); d.append(h('b', 'num', String(v)), h('span', null, t)); sum.append(d); }
+  wrap.append(sum);
+  const legend = h('div', 'ins-legend'); legend.append(h('span', 'lg b', 'Took a demo'), h('span', 'lg g', 'Signed'));
+  wrap.append(legend);
   if (!rows.length) wrap.append(h('p', 'empty', 'Log a few calls and this fills in.'));
   const list = h('div', 'ins-list');
   for (const r of rows.slice(0, 10)) {
-    const pct = Math.round(r.yes / r.called * 100);
     const row = h('div', 'ins-row');
-    const top2 = h('div', 'ins-top'); top2.append(h('span', 'ins-k', r.k), h('span', 'mono subtle', r.yes + '/' + r.called + ' yes' + (r.won ? ' · ' + r.won + ' won' : '')));
-    const bar = h('div', 'bar'); const i = h('i'); i.style.width = Math.max(3, pct) + '%'; if (pct >= 40) i.className = 'g'; bar.append(i);
-    row.append(top2, bar); list.append(row);
+    const top = h('div', 'ins-top');
+    const right = h('span', 'mono subtle');
+    right.append(document.createTextNode(r.demo + ' demo · '), h('span', r.won ? 'ins-won' : '', r.won + ' signed'), document.createTextNode(' / ' + r.called));
+    top.append(h('span', 'ins-k', r.k), right);
+    const bar = h('div', 'bar dual');
+    const d = h('i', 'b'); d.style.width = (r.demo / r.called * 100) + '%';
+    const w = h('i', 'g'); w.style.width = (r.won / r.called * 100) + '%';
+    bar.append(d, w); row.append(top, bar); list.append(row);
   }
   wrap.append(list);
-  wrap.append(h('p', 'note', '“Yes” means interested, sent a preview, or signed up. Trust a row more once it has 5+ calls.'));
-  openSheet({ title: 'What’s working', sub: 'Who says yes most often', extra: [wrap] });
+  wrap.append(h('p', 'note', 'Sorted by signups first, then demos. “Took a demo” means they were interested or you sent them a preview. Trust a row more once it has 5+ calls.'));
+  openSheet({ title: 'What’s working', sub: 'Demos vs. signups', extra: [wrap] });
 }
 
 // ---------- invoices ----------

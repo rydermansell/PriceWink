@@ -418,6 +418,18 @@ tr.clickable:hover td{background:rgba(255,255,255,.025)}
 .ins-top{display:flex;justify-content:space-between;gap:10px;font-size:14px}
 .ins-k{font-weight:500}
 .bar i.g{background:var(--green)}
+.bar.dual{position:relative;height:6px;border-radius:3px}
+.bar.dual i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.bar.dual i.b{background:rgba(96,165,250,.55)}
+.ins-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ins-sum div{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:10px}
+.ins-sum b{display:block;font-size:22px;font-weight:600;letter-spacing:-.03em}
+.ins-sum span{font-size:12px;color:var(--muted)}
+.ins-sum .b b{color:var(--blue)}.ins-sum .g b{color:var(--green)}
+.ins-legend{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.lg::before{content:'';display:inline-block;width:10px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.lg.b::before{background:rgba(96,165,250,.7)}.lg.g::before{background:var(--green)}
+.ins-won{color:var(--green)}
 /* wins */
 .wins-row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;margin-bottom:14px}
 .wins-row .badge-w{width:auto;height:auto;aspect-ratio:1;border-radius:7px}
