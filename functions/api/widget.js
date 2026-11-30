@@ -11,9 +11,12 @@ export async function onRequestGet({ request, env }) {
   const [items, stripe, cal] = await Promise.all([loadItems(env), loadStripe(env), loadCalendar(env, 2)]);
   const s = summarize(items, stripe);
   const next = cal.events.find((e) => !e.allDay && Date.parse(e.start) > Date.now());
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  const callsToday = items.calls.filter((c) => c.at && new Date(c.at).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) === today).length;
+  const followUps = items.leads.filter((l) => ['sent', 'interested', 'callback'].includes(l.status)).length;
   return json({
     monthLabel: s.monthLabel, thisMonth: s.thisMonth, lastMonth: s.lastMonth, goal: s.goal, goalPct: s.goalPct,
-    mrr: s.mrr, coldDeals: s.coldDeals,
+    label: 'Monthly revenue', mrr: s.mrr, coldDeals: s.coldDeals, callsToday, followUps,
     next: next ? { title: next.title, start: next.start } : null,
     updated: new Date().toISOString(),
   });

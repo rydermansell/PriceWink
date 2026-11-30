@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#FBFBFA">
+<meta name="theme-color" content="#09090B">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PriceWink">
 <title>PriceWink</title>
 <link rel="manifest" href="/manifest.webmanifest">
@@ -79,30 +79,63 @@
 
   <!-- HOME -->
   <section class="view" id="view-home" data-view="home">
-    <h1 class="hello" id="hello">Hey, Ryder</h1>
-    <p class="hello-sub" id="hello-sub">Here&rsquo;s PriceWink today.</p>
+    <div class="pagehead">
+      <h1 class="month-h"><span id="mh-month">This month</span> <span class="dim" id="mh-year"></span></h1>
+      <p class="hello-sub" id="hello-sub">&nbsp;</p>
+    </div>
 
-    <div class="card hero">
-      <div class="hero-l">
-        <div class="hero-label"><span class="ico sm t-y"><svg class="i"><use href="#i-sparkle"/></svg></span>Made in <span id="m-label">this month</span></div>
-        <div class="xl num" id="m-total"><span class="sk">$000</span></div>
-        <span class="chip t-green num" id="m-change"><svg class="i"><use href="#i-trend"/></svg><span>&nbsp;</span></span>
-        <div class="goal">
-          <div class="goal-top"><span>Monthly goal <b id="m-goal">$1,000</b></span><b class="num" id="m-pct">0%</b></div>
-          <div class="track"><i id="m-bar"></i></div>
+    <div class="top-grid">
+      <div class="card hero">
+        <div class="hero-l">
+          <div class="lbl-row"><span class="dotlive"></span>Monthly revenue</div>
+          <div class="xl num" id="m-total"><span class="sk">$000</span></div>
+          <div class="ind mono" id="m-change">&nbsp;</div>
+          <div class="goal">
+            <div class="goal-top"><span>Goal <b class="num" id="m-goal">$1,000</b></span><b class="num mono" id="m-pct">0%</b></div>
+            <div class="track"><i id="m-bar"></i></div>
+          </div>
+        </div>
+        <div class="pw-wrap" aria-hidden="true">
+          <div class="pwcard" id="pwcard">
+            <div class="pw-top"><span class="pw-mark"><svg viewBox="0 0 24 24"><g transform="rotate(-18 12 12)"><path d="M4 8.5 9 4h11v16H9l-5-4.5z" fill="#ffc933"/><circle cx="8.3" cy="12" r="1.6" fill="#0b1b33"/></g></svg></span><span class="pw-name">PriceWink</span></div>
+            <div class="pw-chip"></div>
+            <div class="pw-mid mono" id="pw-mrr">$0/mo</div>
+            <div class="pw-bot mono"><span id="m-label">&nbsp;</span><span id="pw-clients">0 clients</span></div>
+          </div>
         </div>
       </div>
-      <div class="hero-chart"><div class="subtle">Income by month</div><div class="chart" id="c-months" role="img" aria-label="Income in each of the last six months"></div></div>
+
+      <div class="card next">
+        <div class="card-h"><div class="card-t"><span class="ico t-blue"><svg class="i"><use href="#i-clock"/></svg></span>Up next</div><span class="mono subtle" id="nx-when"></span></div>
+        <div class="nx-title" id="nx-title">&nbsp;</div>
+        <div class="nx-sub" id="nx-sub">&nbsp;</div>
+        <div class="nx-sep"></div>
+        <div class="lbl">Call next</div>
+        <div id="nx-lead"></div>
+      </div>
     </div>
 
     <div class="stats">
-      <div class="card stat"><div class="stat-top"><span class="lbl">Monthly recurring</span><span class="ico sm t-green"><svg class="i"><use href="#i-trend"/></svg></span></div><div class="v num" id="k-mrr">&mdash;</div><div class="s"><b id="k-active">&mdash;</b> active clients</div></div>
-      <div class="card stat"><div class="stat-top"><span class="lbl">Calls today</span><svg class="ring" id="k-ring" viewBox="0 0 36 36"></svg></div><div class="v num" id="k-calls">&mdash;</div><div class="s">Goal <b id="k-callgoal">20</b> a day</div></div>
-      <div class="card stat"><div class="stat-top"><span class="lbl">Likely new monthly</span><span class="ico sm t-purple"><svg class="i"><use href="#i-funnel"/></svg></span></div><div class="v num" id="k-pipe">&mdash;</div><div class="s">From <b id="k-open">&mdash;</b> open deals</div></div>
-      <div class="card stat"><div class="stat-top"><span class="lbl">Set aside for taxes</span><span class="ico sm t-orange"><svg class="i"><use href="#i-shield"/></svg></span></div><div class="v num" id="k-tax">&mdash;</div><div class="s">25% of <b id="k-earned">&mdash;</b> earned</div></div>
+      <div class="card stat"><div class="stat-top"><span class="lbl">Recurring</span><span class="ico sm t-green"><svg class="i"><use href="#i-trend"/></svg></span></div><div class="v num" id="k-mrr">&mdash;</div><div class="s mono"><b id="k-active">&mdash;</b> paying monthly</div></div>
+      <div class="card stat"><div class="stat-top"><span class="lbl">Calls today</span><svg class="ring" id="k-ring" viewBox="0 0 36 36"></svg></div><div class="v num"><span id="k-calls">&mdash;</span><span class="of mono">/<span id="k-callgoal">20</span></span></div><div class="spark" id="k-spark" role="img" aria-label="Calls per day, last 14 days"></div></div>
+      <div class="card stat"><div class="stat-top"><span class="lbl">Overdue follow-ups</span><span class="ico sm t-red"><svg class="i"><use href="#i-flame"/></svg></span></div><div class="v num" id="k-overdue">&mdash;</div><div class="s mono">untouched 3+ days</div></div>
+      <div class="card stat"><div class="stat-top"><span class="lbl">Set aside for taxes</span><span class="ico sm t-orange"><svg class="i"><use href="#i-shield"/></svg></span></div><div class="v num" id="k-tax">&mdash;</div><div class="s mono">25% of <b id="k-earned">&mdash;</b></div></div>
     </div>
 
-    <div class="grid" style="margin-top:12px">
+    <div class="mid-grid">
+      <div class="card">
+        <div class="card-h"><div class="card-t"><span class="ico t-y"><svg class="i"><use href="#i-dollar"/></svg></span>Revenue, last 6 months</div><span class="mono subtle" id="rev-total"></span></div>
+        <div class="chart" id="c-months" role="img" aria-label="Income in each of the last six months"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><div class="card-t"><span class="ico t-purple"><svg class="i"><use href="#i-target"/></svg></span>Path to $1,000 a month</div><span class="mono subtle" id="p-have"></span></div>
+        <div class="dots" id="p-dots"></div>
+        <p class="sentence" id="p-text">&nbsp;</p>
+        <div class="kv"><div><span>Open deals could add</span><b class="num" id="k-pipe">&mdash;</b></div><div><span>Open deals</span><b class="num" id="k-open">&mdash;</b></div><div><span>Signup rate</span><b class="num" id="p-rate">&mdash;</b></div></div>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-top:14px">
       <div class="card">
         <div class="card-h"><div class="card-t"><span class="ico t-red"><svg class="i"><use href="#i-flame"/></svg></span>Follow up now</div><button class="btn sm ghost" type="button" data-goto="calls" data-filter="follow">See all<svg class="i"><use href="#i-right"/></svg></button></div>
         <ul class="rows" id="hot"></ul>
@@ -112,7 +145,7 @@
         <div class="scroll" id="calendar"></div>
       </div>
       <div class="card">
-        <div class="card-h"><div class="card-t"><span class="ico t-teal"><svg class="i"><use href="#i-list"/></svg></span>Checklist</div><span class="subtle" id="tasks-left"></span></div>
+        <div class="card-h"><div class="card-t"><span class="ico t-teal"><svg class="i"><use href="#i-list"/></svg></span>Checklist</div><span class="subtle mono" id="tasks-left"></span></div>
         <div id="tasks"></div>
         <form class="form" id="task-form"><input class="in" name="todo" placeholder="Add a to-do" aria-label="New to-do" maxlength="120" autocomplete="off"><button class="btn" type="submit"><svg class="i"><use href="#i-plus"/></svg>Add</button></form>
       </div>

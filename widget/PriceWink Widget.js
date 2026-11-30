@@ -9,8 +9,8 @@ const WIDGET_KEY = "PASTE_WIDGET_KEY_HERE";
 const SITE = "https://dash.getpricewink.com";
 
 const C = {
-  bg: new Color("#0B1220"), card: new Color("#111A2B"), line: new Color("#1F2B40"),
-  ink: new Color("#F3F1EC"), body: new Color("#B4BCCB"), muted: new Color("#7D879A"), yellow: new Color("#FFC933"),
+  bg: new Color("#09090B"), card: new Color("#161619"), line: new Color("#26262B"),
+  ink: new Color("#EDEDEF"), body: new Color("#A1A1AA"), muted: new Color("#71717A"), yellow: new Color("#FFC933"), green: new Color("#4ADE80"),
 };
 const money = (v) => "$" + Math.round(Number(v) || 0).toLocaleString("en-US");
 
@@ -29,7 +29,7 @@ function progressBar(pct, width) {
   ctx.opaque = false;
   ctx.respectScreenScale = true;
   const track = new Path(); track.addRoundedRect(new Rect(0, 0, width, h), 3, 3);
-  ctx.addPath(track); ctx.setFillColor(new Color("#1B263A")); ctx.fillPath();
+  ctx.addPath(track); ctx.setFillColor(new Color("#1F1F23")); ctx.fillPath();
   const w = Math.max(0, Math.min(1, pct / 100)) * width;
   if (w > 0) { const bar = new Path(); bar.addRoundedRect(new Rect(0, 0, Math.max(w, h), h), 3, 3); ctx.addPath(bar); ctx.setFillColor(C.yellow); ctx.fillPath(); }
   return ctx.getImage();
@@ -64,13 +64,16 @@ async function build() {
   row.layoutHorizontally();
   const left = row.addStack();
   left.layoutVertically();
-  text(left, "Made in " + d.monthLabel, 12, C.muted, "medium");
+  text(left, d.label || "Monthly revenue", 12, C.muted, "medium");
   left.addSpacer(2);
   text(left, money(d.thisMonth), family === "small" ? 30 : 34, C.ink, "bold");
   left.addSpacer(8);
   left.addImage(progressBar(d.goalPct, family === "small" ? 120 : 150)).imageSize = new Size(family === "small" ? 120 : 150, 6);
   left.addSpacer(5);
   text(left, d.goalPct + "% of " + money(d.goal) + " goal", 11, C.muted);
+  const diff = d.thisMonth - d.lastMonth;
+  left.addSpacer(2);
+  text(left, (diff < 0 ? "-" : "+") + money(Math.abs(diff)) + " vs last month", 11, diff < 0 ? new Color("#F87171") : C.green, "medium");
 
   if (family !== "small") {
     row.addSpacer();
@@ -78,15 +81,16 @@ async function build() {
     right.layoutVertically();
     const item = (label, value) => {
       text(right, label, 11, C.muted, "medium");
-      text(right, value, 15, C.ink, "bold");
-      right.addSpacer(6);
+      text(right, value, 14, C.ink, "bold");
+      right.addSpacer(3);
     };
-    item("Monthly recurring", money(d.mrr));
-    item("Follow-ups due", String(d.coldDeals));
+    item("Recurring", money(d.mrr) + "/mo");
+    item("Follow-ups", String(d.followUps ?? d.coldDeals));
+    item("Calls today", String(d.callsToday ?? 0));
     if (d.next) {
       const t = new Date(d.next.start);
       const df = new DateFormatter(); df.dateFormat = "h:mm a";
-      text(right, "Next " + df.string(t), 11, C.muted, "medium");
+      text(right, "Next " + df.string(t), 11, C.yellow, "medium");
       text(right, d.next.title.replace(/^Optional · /, ""), 13, C.body);
     }
   }

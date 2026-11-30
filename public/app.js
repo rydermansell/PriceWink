@@ -81,38 +81,60 @@ function setTab(t, push = true) {
 }
 
 // ---------- render ----------
+let firstRender = true;
+function countUp(el, to, fmt = money) {
+  if (!firstRender || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = fmt(to); return; }
+  const t0 = performance.now(), dur = 900;
+  const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+
 function render() {
   const s = state.summary, it = state.items;
   const now = new Date();
   $('today-label').textContent = now.toLocaleDateString('en-US', { timeZone: TZ, weekday: 'long', month: 'long', day: 'numeric' });
-  const hr = +now.toLocaleString('en-US', { timeZone: TZ, hour: 'numeric', hour12: false });
-  $('hello').textContent = (hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening') + ', Ryder';
+  $('mh-month').textContent = now.toLocaleDateString('en-US', { timeZone: TZ, month: 'long' });
+  $('mh-year').textContent = now.toLocaleDateString('en-US', { timeZone: TZ, year: 'numeric' });
   document.querySelectorAll('.sk').forEach((e) => e.classList.remove('sk'));
 
+  const cs = callStats(it.calls, it.leads);
+  const overdue = it.leads.filter((l) => FOLLOW.has(l.status || '') && (daysSince(l.updatedAt) ?? 99) >= 3).length;
+
   // hero
-  $('m-label').textContent = s.monthLabel;
-  $('m-total').textContent = money(s.thisMonth);
-  const ch = $('m-change'); ch.className = 'chip num ' + (s.change >= 0 ? 't-green' : 't-red');
-  ch.replaceChildren(icon('trend'), document.createTextNode((s.change < 0 ? '−' : '+') + money(Math.abs(s.change)) + ' vs ' + s.lastLabel));
+  countUp($('m-total'), s.thisMonth);
+  const ch = $('m-change'); ch.replaceChildren();
+  ch.append(h('span', s.change >= 0 ? 'up' : 'dn', (s.change < 0 ? '−' : '+') + money(Math.abs(s.change))), document.createTextNode(' vs ' + s.lastLabel));
   $('m-goal').textContent = money(s.goal);
   $('m-pct').textContent = s.goalPct + '%';
   requestAnimationFrame(() => { $('m-bar').style.width = Math.min(100, Math.max(0, s.goalPct)) + '%'; });
+  $('m-label').textContent = now.toLocaleDateString('en-US', { timeZone: TZ, month: 'short', year: 'numeric' });
+  $('pw-mrr').textContent = money(s.mrr) + ' / mo';
+  $('pw-clients').textContent = plural(s.activeClients, 'client', 'clients');
   drawMonths(s.months);
+  $('rev-total').textContent = money(s.months.reduce((a, m) => a + m.total, 0)) + ' total';
 
-  // calls stats
-  const cs = callStats(it.calls, it.leads);
-  $('k-mrr').textContent = money(s.mrr);
+  // stats
+  countUp($('k-mrr'), s.mrr);
   $('k-active').textContent = s.activeClients;
   $('k-calls').textContent = cs.today;
   $('k-callgoal').textContent = PLAN.CALL_GOAL;
   drawRing($('k-ring'), cs.today / PLAN.CALL_GOAL);
-  $('k-pipe').textContent = '+' + money(s.pipelineMrr);
-  $('k-open').textContent = s.openDeals;
-  $('k-tax').textContent = money(s.taxReserve);
+  drawSpark(it.calls);
+  const ov = $('k-overdue'); ov.textContent = overdue; ov.classList.toggle('bad', overdue > 0);
+  countUp($('k-tax'), s.taxReserve);
   $('k-earned').textContent = money(s.earnedAll);
   $('k-founding').textContent = s.foundingLeft;
-  $('hello-sub').textContent = cs.followCount ? cs.followCount + ' people are waiting on a follow-up. ' + (cs.today ? cs.today + (cs.today === 1 ? ' call' : ' calls') + ' made today.' : 'No calls logged yet today.') : 'Here’s PriceWink today.';
+  renderPath(s, it);
 
+  const nextEv = upcoming(state.calendar)[0];
+  const bits = [];
+  if (cs.followCount) bits.push(plural(cs.followCount, 'follow-up', 'follow-ups') + ' waiting');
+  bits.push(cs.today ? plural(cs.today, 'call', 'calls') + ' today' : 'no calls yet today');
+  if (nextEv) bits.push('next: ' + nextEv.e.title.replace(/^Optional\s*·\s*/, '') + (nextEv.now ? ' (now)' : ' at ' + fmtTime(nextEv.e.start)));
+  const sub = bits.join(' · '); $('hello-sub').textContent = sub.charAt(0).toUpperCase() + sub.slice(1);
+
+  renderNext(it.leads);
   renderHot(it.leads);
   renderCalendar(state.calendar);
   renderTasks(it.tasks);
@@ -124,36 +146,116 @@ function render() {
   renderStripe(state.stripe, s.stripe);
   if (tab === 'money') renderSim();
   $('updated').textContent = 'Updated ' + fmtTime(Date.now());
+  firstRender = false;
+}
+
+function upcoming(cal) {
+  if (!cal || !cal.events) return [];
+  const t = Date.now();
+  return cal.events.filter((e) => !e.allDay && Date.parse(e.end || e.start) > t)
+    .map((e) => ({ e, now: Date.parse(e.start) <= t })).slice(0, 5);
+}
+function until(ms) { const m = Math.max(0, Math.round(ms / 6e4)); if (m < 60) return m + 'm'; const hh = Math.floor(m / 60); return hh < 24 ? hh + 'h ' + (m % 60) + 'm' : Math.round(hh / 24) + 'd'; }
+
+function nextLead(leads) {
+  const ov = leads.filter((l) => FOLLOW.has(l.status || '')).sort((a, b) => (daysSince(b.updatedAt) ?? 99) - (daysSince(a.updatedAt) ?? 99));
+  if (ov.length && (daysSince(ov[0].updatedAt) ?? 99) >= 2) return { l: ov[0], why: 'Follow-up, ' + OUT[ov[0].status][1].toLowerCase() + ' ' + ago(daysSince(ov[0].updatedAt) ?? 0) };
+  const todo = leads.filter((l) => bucket(l) === 'todo' && telOf(l.phone)).sort((a, b) => ((fitOf(b) ?? -1) - (fitOf(a) ?? -1)) || ((a.order || 0) - (b.order || 0)));
+  if (todo.length) return { l: todo[0], why: 'Best fit not called yet' + (fitOf(todo[0]) != null ? ', ' + fitOf(todo[0]) + '/10' : '') };
+  return ov.length ? { l: ov[0], why: 'Follow-up' } : null;
+}
+
+function renderNext(leads) {
+  const up = upcoming(state.calendar);
+  const cur = up[0];
+  if (!state.calendar.configured || !cur) {
+    $('nx-title').textContent = state.calendar.configured ? 'Nothing else on the calendar' : 'Calendar not connected';
+    $('nx-sub').textContent = state.calendar.configured ? 'Good time for a calling block.' : 'Add your Google Calendar link in Cloudflare.';
+    $('nx-when').textContent = '';
+  } else {
+    const e = cur.e;
+    $('nx-title').textContent = e.title.replace(/^Optional\s*·\s*/, '');
+    $('nx-sub').textContent = fmtTime(e.start) + (e.end ? ' – ' + fmtTime(e.end) : '') + (/^optional/i.test(e.title) ? ' · business time' : '');
+    $('nx-when').textContent = cur.now ? 'now · ' + until(Date.parse(e.end) - Date.now()) + ' left' : 'in ' + until(Date.parse(e.start) - Date.now());
+  }
+  const el = $('nx-lead'); el.replaceChildren();
+  const pick = nextLead(leads);
+  if (!pick) { el.append(h('p', 'empty', 'Your call list is empty.')); return; }
+  const { l, why } = pick;
+  const row = h('div', 'nx-lead'); row.append(avatar(l.name));
+  const m = h('div', 'row-m'); m.append(h('div', 'row-t', l.name), h('div', 'row-s', why)); row.append(m);
+  el.append(row);
+  const acts = h('div', 'nx-act');
+  const tel = telOf(l.phone);
+  if (tel) { const a = h('a', 'btn call'); a.href = 'tel:' + tel; a.append(icon('phone'), document.createTextNode('Call')); acts.append(a); }
+  const sc = h('button', 'btn'); sc.type = 'button'; sc.append(icon('sparkle'), document.createTextNode('Script'));
+  sc.onclick = () => { openLeads.add(l.id); query = l.name; $('q').value = l.name; renderLeads(); setTab('calls'); };
+  acts.append(sc); el.append(acts);
+}
+
+function renderPath(s, it) {
+  const total = Math.ceil(PLAN.GOAL / PLAN.MONTHLY);
+  const have = Math.min(total, s.activeClients);
+  const likely = Math.min(total - have, Math.round(s.pipelineMrr / PLAN.MONTHLY));
+  const el = $('p-dots'); el.replaceChildren();
+  for (let i = 0; i < total; i++) { const d = h('i', i < have ? 'on' : i < have + likely ? 'maybe' : ''); d.style.animation = `rise .5s ${i * 40}ms cubic-bezier(.2,.7,.2,1) both`; el.append(d); }
+  $('p-have').textContent = have + ' / ' + total;
+  const need = Math.max(0, total - have);
+  const p = $('p-text'); p.replaceChildren();
+  if (!need) p.append(document.createTextNode('You’ve hit $1,000 a month in recurring revenue.'));
+  else p.append(h('b', null, plural(need, 'more client', 'more clients')), document.createTextNode(' at ' + money(PLAN.MONTHLY) + '/mo gets you there. Purple squares are deals your pipeline will likely close.'));
+  $('k-pipe').textContent = '+' + money(s.pipelineMrr) + '/mo';
+  $('k-open').textContent = s.openDeals;
+  const wins = it.calls.filter((c) => c.outcome === 'won').length, n = it.calls.length;
+  $('p-rate').textContent = n >= 5 ? (wins ? '1 per ' + Math.round(n / wins) + ' calls' : '0 of ' + n) : '—';
+}
+
+function drawSpark(calls) {
+  const el = $('k-spark'); el.replaceChildren();
+  const days = [];
+  for (let i = 13; i >= 0; i--) days.push(dayKey(Date.now() - i * 864e5));
+  const by = {}; for (const c of calls) { const k = dayKey(c.at); by[k] = (by[k] || 0) + 1; }
+  const max = Math.max(PLAN.CALL_GOAL / 2, ...days.map((d) => by[d] || 0));
+  days.forEach((d, i) => { const b = h('i', i === 13 ? 'today' : by[d] ? 'on' : ''); b.title = d + ': ' + (by[d] || 0); el.append(b); requestAnimationFrame(() => { b.style.height = Math.max(2, 22 * (by[d] || 0) / max) + 'px'; }); });
 }
 
 function drawRing(svg, frac) {
   svg.replaceChildren();
   const C = 2 * Math.PI * 14;
-  svg.append(svgEl('circle', { cx: 18, cy: 18, r: 14, fill: 'none', stroke: 'rgba(55,53,47,.1)', 'stroke-width': 4 }));
-  const arc = svgEl('circle', { cx: 18, cy: 18, r: 14, fill: 'none', stroke: '#2383E2', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-dasharray': `${Math.max(frac > 0 ? 2 : 0, C * Math.min(1, frac))} ${C}`, transform: 'rotate(-90 18 18)' });
-  svg.append(arc);
+  svg.append(svgEl('circle', { cx: 18, cy: 18, r: 14, fill: 'none', stroke: 'rgba(255,255,255,.08)', 'stroke-width': 4 }));
+  svg.append(svgEl('circle', { cx: 18, cy: 18, r: 14, fill: 'none', stroke: frac >= 1 ? '#4ADE80' : '#FFC933', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-dasharray': `${Math.max(frac > 0 ? 2 : 0, C * Math.min(1, frac))} ${C}`, transform: 'rotate(-90 18 18)' }));
 }
 
 function drawMonths(months) {
   const el = $('c-months'); el.replaceChildren();
-  const W = Math.max(240, el.clientWidth), H = 150, top = 22, bottom = 22;
-  const max = Math.max(1, ...months.map((m) => m.total));
+  const W = Math.max(240, el.clientWidth), H = 170, M = { t: 26, r: 14, b: 24, l: 14 };
+  const max = Math.max(1, ...months.map((m) => m.total)) * 1.1;
+  const x = (i) => M.l + (W - M.l - M.r) * i / (months.length - 1), y = (v) => H - M.b - (H - M.t - M.b) * v / max;
   const svg = svgEl('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}` });
   const defs = svgEl('defs', {});
-  const g = svgEl('linearGradient', { id: 'barg', x1: 0, y1: 0, x2: 0, y2: 1 });
-  g.append(svgEl('stop', { offset: 0, 'stop-color': '#4A9BEA' }), svgEl('stop', { offset: 1, 'stop-color': '#2383E2' }));
-  defs.append(g); svg.append(defs);
-  const slot = W / months.length, bw = Math.min(40, slot * 0.56);
+  const lg = svgEl('linearGradient', { id: 'revl', x1: 0, y1: 0, x2: 1, y2: 0 });
+  lg.append(svgEl('stop', { offset: 0, 'stop-color': '#60A5FA' }), svgEl('stop', { offset: .6, 'stop-color': '#A78BFA' }), svgEl('stop', { offset: 1, 'stop-color': '#FFC933' }));
+  const ag = svgEl('linearGradient', { id: 'reva', x1: 0, y1: 0, x2: 0, y2: 1 });
+  ag.append(svgEl('stop', { offset: 0, 'stop-color': '#FFC933', 'stop-opacity': '.22' }), svgEl('stop', { offset: 1, 'stop-color': '#FFC933', 'stop-opacity': '0' }));
+  const gl = svgEl('filter', { id: 'glow', x: '-20%', y: '-50%', width: '140%', height: '200%' });
+  gl.append(svgEl('feGaussianBlur', { stdDeviation: 4 }));
+  defs.append(lg, ag, gl); svg.append(defs);
+  for (let i = 0; i < months.length; i++) svg.append(svgEl('line', { x1: x(i), x2: x(i), y1: M.t - 6, y2: H - M.b, stroke: 'rgba(255,255,255,.04)' }));
+  const pts = months.map((m, i) => [x(i), y(m.total)]);
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], cx = (x0 + x1) / 2; d += ` C${cx},${y0} ${cx},${y1} ${x1},${y1}`; }
+  svg.append(svgEl('path', { d: `${d} L${pts.at(-1)[0]},${H - M.b} L${pts[0][0]},${H - M.b}Z`, fill: 'url(#reva)' }));
+  const glow = svgEl('path', { d, fill: 'none', stroke: 'url(#revl)', 'stroke-width': 6, opacity: .45, filter: 'url(#glow)' });
+  const line = svgEl('path', { d, fill: 'none', stroke: 'url(#revl)', 'stroke-width': 2.2, 'stroke-linecap': 'round' });
+  svg.append(glow, line);
   months.forEach((m, i) => {
-    const bh = m.total ? Math.max(3, (H - top - bottom) * (m.total / max)) : 3;
-    const x = slot * i + (slot - bw) / 2, y = H - bottom - bh;
     const last = i === months.length - 1;
-    svg.append(svgEl('rect', { x, y: top, width: bw, height: H - top - bottom, rx: 5, fill: 'rgba(55,53,47,.04)' }));
-    svg.append(svgEl('rect', { x, y, width: bw, height: bh, rx: 5, fill: last ? 'url(#barg)' : m.total ? 'rgba(55,53,47,.22)' : 'rgba(55,53,47,.08)' }));
-    if (m.total) { const t = svgEl('text', { x: x + bw / 2, y: y - 7, 'text-anchor': 'middle', fill: last ? '#2383E2' : '#5F5E5B', 'font-size': 11.5, 'font-weight': 600 }); t.textContent = money(m.total); svg.append(t); }
-    const l = svgEl('text', { x: x + bw / 2, y: H - 5, 'text-anchor': 'middle', fill: last ? '#37352F' : '#91918E', 'font-size': 11, 'font-weight': last ? 600 : 400 }); l.textContent = monthLabel(m.month); svg.append(l);
+    if (m.total || last) svg.append(svgEl('circle', { cx: pts[i][0], cy: pts[i][1], r: last ? 4.5 : 3, fill: last ? '#FFC933' : '#161619', stroke: last ? 'rgba(255,201,51,.35)' : '#A78BFA', 'stroke-width': last ? 6 : 1.5 }));
+    if (m.total) { const t = svgEl('text', { x: pts[i][0], y: pts[i][1] - 12, 'text-anchor': last ? 'end' : 'middle', fill: last ? '#EDEDEF' : '#A1A1AA', 'font-size': 11.5, 'font-family': 'ui-monospace,SF Mono,Menlo,monospace' }); t.textContent = money(m.total); svg.append(t); }
+    const l = svgEl('text', { x: pts[i][0], y: H - 4, 'text-anchor': i === 0 ? 'start' : last ? 'end' : 'middle', fill: last ? '#EDEDEF' : '#71717A', 'font-size': 11 }); l.textContent = monthLabel(m.month); svg.append(l);
   });
   el.append(svg);
+  if (firstRender) for (const p of [glow, line]) { const len = line.getTotalLength(); p.style.setProperty('--len', len); p.classList.add('draw'); }
 }
 
 // ---------- calls ----------
@@ -325,7 +427,8 @@ function renderCalendar(cal) {
     const k = e.allDay ? e.start : dayKey(e.start);
     if (k !== last) { last = k; el.append(h('div', 'cal-d' + (k === todayK ? ' today' : ''), k === todayK ? 'Today' : new Date(k + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' }))); }
     const kind = calKind(e.title);
-    const row = h('div', 'cal-e' + (kind ? ' ' + kind : ''));
+    const isNow = !e.allDay && Date.parse(e.start) <= Date.now() && Date.parse(e.end || e.start) > Date.now();
+    const row = h('div', 'cal-e' + (kind ? ' ' + kind : '') + (isNow ? ' now' : ''));
     row.append(h('span', 'cal-t', e.allDay ? 'All day' : fmtTime(e.start)));
     const n = h('span', 'cal-n');
     if (kind === 'opt') n.append(h('b', null, 'Optional'), document.createTextNode(e.title.replace(/^Optional\s*·\s*/, ''))); else n.textContent = e.title;
@@ -473,21 +576,21 @@ function renderSim() {
   const x = (i) => M.l + (W - M.l - M.r) * i / 12, y = (v) => H - M.b - (H - M.t - M.b) * v / maxY;
   const svg = svgEl('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}` });
   const defs = svgEl('defs', {}); const g = svgEl('linearGradient', { id: 'simg', x1: 0, y1: 0, x2: 0, y2: 1 });
-  g.append(svgEl('stop', { offset: 0, 'stop-color': '#2383E2', 'stop-opacity': '.18' }), svgEl('stop', { offset: 1, 'stop-color': '#2383E2', 'stop-opacity': '0' })); defs.append(g); svg.append(defs);
+  g.append(svgEl('stop', { offset: 0, 'stop-color': '#FFC933', 'stop-opacity': '.22' }), svgEl('stop', { offset: 1, 'stop-color': '#FFC933', 'stop-opacity': '0' })); defs.append(g); svg.append(defs);
   for (let v = 0; v <= maxY; v += maxY / 4) {
-    svg.append(svgEl('line', { x1: M.l, x2: W - M.r, y1: Math.round(y(v)) + 0.5, y2: Math.round(y(v)) + 0.5, stroke: 'rgba(55,53,47,.07)' }));
-    const t = svgEl('text', { x: M.l - 8, y: y(v) + 4, 'text-anchor': 'end', fill: '#91918E', 'font-size': 11 }); t.textContent = money(v); svg.append(t);
+    svg.append(svgEl('line', { x1: M.l, x2: W - M.r, y1: Math.round(y(v)) + 0.5, y2: Math.round(y(v)) + 0.5, stroke: 'rgba(255,255,255,.05)' }));
+    const t = svgEl('text', { x: M.l - 8, y: y(v) + 4, 'text-anchor': 'end', fill: '#71717A', 'font-size': 11 }); t.textContent = money(v); svg.append(t);
   }
   const now = new Date();
   const lab = (i) => new Date(now.getFullYear(), now.getMonth() + i, 15).toLocaleDateString('en-US', { month: 'short' });
-  for (let i = 0; i <= 12; i += W < 420 ? 3 : 2) { const t = svgEl('text', { x: x(i), y: H - 4, 'text-anchor': i === 0 ? 'start' : i === 12 ? 'end' : 'middle', fill: '#91918E', 'font-size': 11 }); t.textContent = i === 0 ? 'Now' : lab(i); svg.append(t); }
-  svg.append(svgEl('line', { x1: M.l, x2: W - M.r, y1: y(PLAN.GOAL), y2: y(PLAN.GOAL), stroke: '#448361', 'stroke-dasharray': '4 5', opacity: '.7' }));
-  const gl = svgEl('text', { x: W - M.r, y: y(PLAN.GOAL) - 6, 'text-anchor': 'end', fill: '#448361', 'font-size': 11, 'font-weight': 600 }); gl.textContent = 'Goal ' + money(PLAN.GOAL); svg.append(gl);
+  for (let i = 0; i <= 12; i += W < 420 ? 3 : 2) { const t = svgEl('text', { x: x(i), y: H - 4, 'text-anchor': i === 0 ? 'start' : i === 12 ? 'end' : 'middle', fill: '#71717A', 'font-size': 11 }); t.textContent = i === 0 ? 'Now' : lab(i); svg.append(t); }
+  svg.append(svgEl('line', { x1: M.l, x2: W - M.r, y1: y(PLAN.GOAL), y2: y(PLAN.GOAL), stroke: '#4ADE80', 'stroke-dasharray': '4 5', opacity: '.7' }));
+  const gl = svgEl('text', { x: W - M.r, y: y(PLAN.GOAL) - 6, 'text-anchor': 'end', fill: '#4ADE80', 'font-size': 11, 'font-weight': 600 }); gl.textContent = 'Goal ' + money(PLAN.GOAL); svg.append(gl);
   const line = pts.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
   svg.append(svgEl('path', { d: `${line}L${x(12)},${H - M.b}L${x(0)},${H - M.b}Z`, fill: 'url(#simg)' }));
-  svg.append(svgEl('path', { d: line, fill: 'none', stroke: '#2383E2', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }));
-  if (hit > 0 && hit <= 12) svg.append(svgEl('circle', { cx: x(hit), cy: y(all[hit]), r: 5, fill: '#448361', stroke: '#fff', 'stroke-width': 2 }));
-  const dot = svgEl('circle', { r: 4.5, fill: '#2383E2', stroke: '#fff', 'stroke-width': 2, opacity: 0 }); svg.append(dot);
+  svg.append(svgEl('path', { d: line, fill: 'none', stroke: '#FFC933', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }));
+  if (hit > 0 && hit <= 12) svg.append(svgEl('circle', { cx: x(hit), cy: y(all[hit]), r: 5, fill: '#4ADE80', stroke: '#161619', 'stroke-width': 2 }));
+  const dot = svgEl('circle', { r: 4.5, fill: '#FFC933', stroke: '#161619', 'stroke-width': 2, opacity: 0 }); svg.append(dot);
   const tip = h('div', 'tip-pop');
   const hitArea = svgEl('rect', { x: M.l, y: 0, width: Math.max(0, W - M.l - M.r), height: H, fill: 'transparent' });
   const show = (ev) => {
@@ -550,6 +653,12 @@ document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('clic
 let lastW = window.innerWidth;
 window.addEventListener('resize', () => { if (state && Math.abs(window.innerWidth - lastW) > 20) { lastW = window.innerWidth; drawMonths(state.summary.months); if (tab === 'money') renderSim(); } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(); });
+(() => {
+  const c = $('pwcard'); if (!c || matchMedia('(hover: none)').matches) return;
+  const w = c.parentElement;
+  w.style.pointerEvents = 'auto';
+  document.addEventListener('pointermove', (e) => { const r = w.getBoundingClientRect(); if (!r.width) return; const dx = (e.clientX - (r.left + r.width / 2)) / innerWidth, dy = (e.clientY - (r.top + r.height / 2)) / innerHeight; c.style.transform = `rotateX(${14 - dy * 18}deg) rotateY(${-18 + dx * 26}deg) rotateZ(3deg)`; });
+})();
 setTab((location.hash || '#home').slice(1), false);
 setMonth();
 load();
