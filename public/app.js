@@ -39,7 +39,6 @@ const tipBody = (l) => String(l.tip || '').replace(/^Fit \d+\/10( so far)?( \([^
 const siteGroup = (s) => (s === 'none' || s === 'facebook') ? 'nosite' : s === 'weak' ? 'weak' : s === 'site' ? 'site' : '';
 
 let state = null, simRate = 2, tab = 'home', leadFilter = 'todo', siteFilter = '', query = '', showCount = 30;
-const openLeads = new Set();
 
 // ---------- data ----------
 async function load() {
@@ -59,15 +58,47 @@ async function load() {
   }
 }
 function banner(t) { const b = $('banner'); b.replaceChildren(icon('bolt'), document.createTextNode(t)); b.hidden = false; }
-function toast(t) { const el = $('toast'); el.replaceChildren(icon('check'), document.createTextNode(t)); el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 2600); }
+function toast(t, withUndo) {
+  const el = $('toast'); el.replaceChildren(icon('check'), h('span', null, t));
+  if (withUndo) { const b = h('button', 'toast-undo', 'Undo'); b.type = 'button'; b.onclick = undo; el.append(b); }
+  el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, withUndo ? 8000 : 2600);
+}
 async function post(body) {
   const r = await fetch('/api/items', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   if (r.status === 401) { location.href = '/login'; return false; }
   if (!r.ok) { banner('That didn’t save. Try again.'); return false; }
   return true;
 }
-async function save(collection, id, data, reload = true) { const ok = await post({ collection, id, data }); if (ok && reload) await load(); return ok; }
-async function remove(collection, id) { if (await post({ collection, id, delete: true })) await load(); }
+// Every change runs inside act(): it remembers what each item looked like before, so one tap on Undo puts it all back.
+let group = null, lastGroup = null;
+async function act(label, fn) {
+  if (group) return fn();
+  group = new Map();
+  let out;
+  try { out = await fn(); } finally {
+    const g = group; group = null;
+    if (g.size) { lastGroup = g; await load(); toast(label, true); }
+  }
+  return out;
+}
+function track(c, id) {
+  const k = c + '\u0000' + id;
+  if (!group.has(k)) { const row = (state.items[c] || []).find((r) => r.id === id); group.set(k, { c, id, prev: row ? clean(row) : null }); }
+}
+async function save(c, id, data, label = 'Saved') {
+  if (!group) return act(label, () => save(c, id, data));
+  track(c, id); return post({ collection: c, id, data });
+}
+async function remove(c, id, label = 'Removed') {
+  if (!group) return act(label, () => remove(c, id));
+  track(c, id); return post({ collection: c, id, delete: true });
+}
+async function undo() {
+  const g = lastGroup; lastGroup = null; if (!g) return;
+  $('toast').hidden = true;
+  for (const { c, id, prev } of [...g.values()].reverse()) await post(prev ? { collection: c, id, data: prev } : { collection: c, id, delete: true });
+  await load(); toast('Undone');
+}
 const clean = (row) => { const o = { ...row }; delete o.id; delete o._updated; return o; };
 
 // ---------- tabs ----------
@@ -188,8 +219,8 @@ function renderNext(leads) {
   const acts = h('div', 'nx-act');
   const tel = telOf(l.phone);
   if (tel) { const a = h('a', 'btn call'); a.href = 'tel:' + tel; a.append(icon('phone'), document.createTextNode('Call')); acts.append(a); }
-  const sc = h('button', 'btn'); sc.type = 'button'; sc.append(icon('sparkle'), document.createTextNode('Script'));
-  sc.onclick = () => { openLeads.add(l.id); query = l.name; $('q').value = l.name; renderLeads(); setTab('calls'); };
+  const sc = h('button', 'btn'); sc.type = 'button'; sc.append(icon('sparkle'), document.createTextNode('Script & info'));
+  sc.onclick = () => openLead(l);
   acts.append(sc); el.append(acts);
 }
 
@@ -300,11 +331,10 @@ function mapsUrl(l) { if (/facebook\.com/.test(l.link || '')) return l.link; ret
 
 async function logOutcome(l, outcome) {
   const at = new Date().toISOString();
-  const okLead = await save('leads', l.id, { ...clean(l), status: outcome, called: true, updatedAt: at }, false);
-  if (!okLead) return;
-  await save('calls', uid('c'), { lead: l.id, name: l.name, outcome, at }, false);
-  toast(l.name + ': ' + OUT[outcome][1]);
-  await load();
+  await act(l.name + ': ' + OUT[outcome][1], async () => {
+    await save('leads', l.id, { ...clean(l), status: outcome, called: true, updatedAt: at });
+    await save('calls', uid('c'), { lead: l.id, name: l.name, outcome, at });
+  });
 }
 
 function renderCalls(cs) {
@@ -335,7 +365,8 @@ function renderLeads() {
 }
 
 function leadCard(l) {
-  const card = h('article', 'card lead' + (openLeads.has(l.id) ? ' open' : ''));
+  const card = h('article', 'card lead clickable');
+  card.addEventListener('click', (e) => { if (!e.target.closest('a,button')) openLead(l); });
   const top = h('div', 'lead-top');
   const fit = fitOf(l);
   if (fit != null) { const f = h('div', 'fit ' + (fit >= 7 ? 'hi' : fit >= 5 ? 'mid' : 'lo')); f.append(h('b', null, String(fit)), h('span', null, 'FIT')); top.append(f); } else top.append(avatar(l.name));
@@ -343,58 +374,30 @@ function leadCard(l) {
   m.append(h('div', 'lead-n', l.name), h('div', 'lead-s', [l.trade, l.town].filter(Boolean).join(' · ')));
   top.append(m);
   const st = l.status || '';
-  if (st) { const o = OUT[st]; const p = h('span', 'pill ' + (o ? o[3] : 't-gray'), o ? o[1] : st); top.append(p); }
+  if (st) { const o = OUT[st]; top.append(h('span', 'pill ' + (o ? o[3] : 't-gray'), o ? o[1] : st)); }
   else top.append(h('span', 'pill t-gray', 'New'));
-  top.addEventListener('click', () => { openLeads.has(l.id) ? openLeads.delete(l.id) : openLeads.add(l.id); card.replaceWith(leadCard(l)); });
   card.append(top);
 
   const chips = h('div', 'lead-chips');
   const sv = SITE[l.site || ''] || SITE[''];
   const sc = h('span', 'chip ' + sv[1]); sc.append(icon('globe'), document.createTextNode(sv[0])); chips.append(sc);
   if (l.first || l.owner) { const oc = h('span', 'chip t-gray'); oc.append(icon('users'), document.createTextNode(l.first || String(l.owner).split(/[ ,(]/)[0])); chips.append(oc); }
-  if (l.phone) { const pc = h('span', 'chip t-gray num', l.phone); chips.append(pc); }
+  if (l.phone) chips.append(h('span', 'chip t-gray num', l.phone));
   const d = daysSince(l.updatedAt);
   if (l.called && d != null) { const ac = h('span', 'chip ' + (FOLLOW.has(st) && d >= 3 ? 't-red' : 't-gray')); ac.append(icon('clock'), document.createTextNode(ago(d))); chips.append(ac); }
   card.append(chips);
-
-  const acts = h('div', 'lead-acts');
+  card.append(leadActions(l));
+  return card;
+}
+function leadActions(l, inSheet) {
+  const acts = h('div', inSheet ? 'sheet-acts' : 'lead-acts');
   const tel = telOf(l.phone);
   if (tel) { const a = h('a', 'btn call'); a.href = 'tel:' + tel; a.append(icon('phone'), document.createTextNode('Call')); acts.append(a); }
   const msg = textFor(l);
   if (tel && msg) { const a = h('a', 'btn text'); a.href = 'sms:' + tel + '&body=' + encodeURIComponent(msg); a.append(icon('msg'), document.createTextNode('Text')); acts.append(a); }
-  const mp = h('a', 'btn icon'); mp.href = mapsUrl(l); mp.target = '_blank'; mp.rel = 'noopener'; mp.setAttribute('aria-label', 'Open ' + l.name + ' on the map'); mp.append(icon('pin')); acts.append(mp);
-  const tg = h('button', 'btn icon'); tg.type = 'button'; tg.setAttribute('aria-label', openLeads.has(l.id) ? 'Show less' : 'Show more'); tg.append(icon(openLeads.has(l.id) ? 'x' : 'down'));
-  tg.onclick = () => { openLeads.has(l.id) ? openLeads.delete(l.id) : openLeads.add(l.id); card.replaceWith(leadCard(l)); };
-  acts.append(tg);
-  card.append(acts);
-
-  if (openLeads.has(l.id)) {
-    const more = h('div', 'lead-more');
-    if (tipBody(l)) more.append(h('div', 'tip', tipBody(l)));
-    const sc2 = scriptFor(l);
-    if (sc2) { const say = h('div', 'say'); const hd = h('div', 'say-h'); hd.append(icon('sparkle'), document.createTextNode(sc2.head)); say.append(hd, h('p', null, sc2.text)); if (sc2.offer) say.append(h('p', 'offer', 'Offer: ' + sc2.offer)); more.append(say); }
-    const ob = h('div'); ob.append(h('span', 'lbl', 'How did the call go?'));
-    const outs = h('div', 'outs');
-    for (const [k, label, ic, tint] of OUTCOMES) { const b = h('button', 'out' + (st === k ? ' on ' + tint : '')); b.type = 'button'; b.append(icon(ic), document.createTextNode(label)); b.onclick = () => { b.disabled = true; logOutcome(l, k); }; outs.append(b); }
-    ob.append(outs); more.append(ob);
-    const nb = h('div'); nb.append(h('span', 'lbl', 'Notes'));
-    const ta = h('textarea', 'in'); ta.value = l.notes || ''; ta.placeholder = 'Who you talked to, when to call back…'; ta.style.width = '100%';
-    ta.onblur = () => { if ((l.notes || '') !== ta.value) save('leads', l.id, { ...clean(l), notes: ta.value.slice(0, 2000), updatedAt: new Date().toISOString() }).then(() => toast('Notes saved')); };
-    nb.append(ta); more.append(nb);
-    const row = h('div', 'form'); row.style.marginTop = '0';
-    const sel = h('select', 'in'); sel.setAttribute('aria-label', 'Website');
-    for (const [k, v] of Object.entries(SITE)) { const o = new Option(k ? v[0] : 'Website not checked', k); if ((l.site || '') === k) o.selected = true; sel.append(o); }
-    sel.onchange = () => save('leads', l.id, { ...clean(l), site: sel.value });
-    const toDeal = h('button', 'btn'); toDeal.type = 'button'; toDeal.append(icon('board'), document.createTextNode(state.items.deals.some((x) => x.id === l.id) ? 'In pipeline' : 'Add to pipeline'));
-    toDeal.disabled = state.items.deals.some((x) => x.id === l.id);
-    toDeal.onclick = async () => { toDeal.disabled = true; await save('deals', l.id, { name: l.name, trade: l.trade || '', area: l.town || '', stage: st === 'sent' ? 'Demo sent' : st === 'interested' ? 'Deciding' : 'Pitched', setup: PLAN.SETUP, monthly: PLAN.MONTHLY, lastTouch: dayKey(Date.now()), next: '', note: '' }); toast('Added to pipeline'); };
-    const del = h('button', 'btn ghost'); del.type = 'button'; del.append(icon('x'), document.createTextNode('Remove'));
-    del.onclick = () => { if (del.dataset.armed) remove('leads', l.id); else { del.dataset.armed = '1'; del.lastChild.textContent = 'Tap again to remove'; setTimeout(() => { delete del.dataset.armed; del.lastChild.textContent = 'Remove'; }, 2500); } };
-    row.append(sel, toDeal, del);
-    more.append(row);
-    card.append(more);
-  }
-  return card;
+  const mp = h('a', 'btn' + (inSheet ? '' : ' icon')); mp.href = mapsUrl(l); mp.target = '_blank'; mp.rel = 'noopener'; mp.setAttribute('aria-label', 'Open ' + l.name + ' on the map'); mp.append(icon('pin')); if (inSheet) mp.append(document.createTextNode('Map')); acts.append(mp);
+  if (!inSheet) { const ed = h('button', 'btn icon'); ed.type = 'button'; ed.setAttribute('aria-label', 'Open ' + l.name); ed.append(icon('note')); ed.onclick = () => openLead(l); acts.append(ed); }
+  return acts;
 }
 
 function renderHot(leads) {
@@ -403,7 +406,8 @@ function renderHot(leads) {
     .sort((a, b) => ({ interested: 0, callback: 1, sent: 2 }[a.l.status] - { interested: 0, callback: 1, sent: 2 }[b.l.status]) || b.d - a.d).slice(0, 6);
   if (!list.length) { el.append(h('li', 'empty', 'Nobody waiting on you. Nice.')); return; }
   for (const { l, d } of list) {
-    const li = h('li', 'row');
+    const li = h('li', 'row clickable');
+    li.addEventListener('click', (e) => { if (!e.target.closest('a,button')) openLead(l); });
     li.append(avatar(l.name));
     const m = h('div', 'row-m'); m.append(h('div', 'row-t', l.name));
     const sub = h('div', 'row-s'); sub.textContent = OUT[l.status][1] + ' · ' + (d >= 99 ? 'no date' : ago(d)); m.append(sub);
@@ -446,10 +450,11 @@ function renderTasks(tasks) {
     const row = h('div', 'task' + (done ? ' done' : ''));
     const c = h('button', 'check'); c.type = 'button'; c.append(icon('check'));
     c.setAttribute('aria-label', (done ? 'Mark not done: ' : 'Mark done: ') + t.title);
-    c.onclick = () => { row.classList.toggle('done'); c.disabled = true; save('tasks', t.id, { ...clean(t), done: !done }); };
-    row.append(c, h('span', 'task-t', t.title));
+    c.onclick = () => { row.classList.toggle('done'); c.disabled = true; save('tasks', t.id, { ...clean(t), done: !done }, done ? 'Marked not done' : 'Done: ' + t.title); };
+    const tt = h('span', 'task-t clickable', t.title); tt.onclick = () => openTask(t);
+    row.append(c, tt);
     if (t.area) row.append(h('span', 'tag ' + tintFor(t.area), t.area));
-    if (done) { const d = h('button', 'del'); d.type = 'button'; d.setAttribute('aria-label', 'Remove ' + t.title); d.append(icon('x')); d.onclick = () => remove('tasks', t.id); row.append(d); }
+    if (done) { const d = h('button', 'del'); d.type = 'button'; d.setAttribute('aria-label', 'Remove ' + t.title); d.append(icon('x')); d.onclick = () => remove('tasks', t.id, 'Removed to-do'); row.append(d); }
     el.append(row);
   }
 }
@@ -461,17 +466,17 @@ function moveBtn(label, deal, to, opts = {}) {
   if (label) b.append(document.createTextNode(label));
   if (opts.right) b.append(icon('right'));
   b.setAttribute('aria-label', 'Move ' + deal.name + ' to ' + to);
-  b.onclick = async () => {
-    b.disabled = true;
-    const ok = await save('deals', deal.id, { ...clean(deal), stage: to, lastTouch: dayKey(Date.now()) }, false);
+  b.onclick = () => { b.disabled = true; moveDeal(deal, to); };
+  return b;
+}
+async function moveDeal(deal, to) {
+  await act(deal.name + ' → ' + to, async () => {
+    const ok = await save('deals', deal.id, { ...clean(deal), stage: to, lastTouch: dayKey(Date.now()) });
     if (ok && to === 'Won' && !state.items.clients.some((c) => c.id === deal.id || String(c.name).toLowerCase() === String(deal.name).toLowerCase())) {
       const founding = state.summary.foundingLeft > 0;
-      await save('clients', deal.id, { name: deal.name, owner: '', area: deal.area || '', plan: 'Website + quote tool', monthly: Number(deal.monthly) || PLAN.MONTHLY, setup: founding ? PLAN.FOUND_PRICE : (Number(deal.setup) || PLAN.SETUP), founding, start: dayKey(Date.now()), site: '', status: 'Active' }, false);
-      toast(deal.name + ' is now a client');
+      await save('clients', deal.id, { name: deal.name, owner: '', area: deal.area || '', plan: 'Website + quote tool', monthly: Number(deal.monthly) || PLAN.MONTHLY, setup: founding ? PLAN.FOUND_PRICE : (Number(deal.setup) || PLAN.SETUP), founding, start: dayKey(Date.now()), site: '', status: 'Active' });
     }
-    await load();
-  };
-  return b;
+  });
 }
 function renderPipeline(deals) {
   const st = $('stages'); st.replaceChildren();
@@ -483,7 +488,8 @@ function renderPipeline(deals) {
     const hd = h('div', 'col-h'); const lab = h('span'); const dot = h('span', 'dot'); dot.style.background = STAGE_COLOR[s]; lab.append(dot, document.createTextNode(s)); hd.append(lab, h('span', 'subtle', String(list.length))); col.append(hd);
     if (!list.length) col.append(h('div', 'empty', s === 'Won' ? 'Your next win lands here' : 'Nothing here'));
     for (const d of list) {
-      const card = h('div', 'deal');
+      const card = h('div', 'deal clickable');
+      card.addEventListener('click', (e) => { if (!e.target.closest('a,button')) openDeal(d); });
       const tp = h('div', 'deal-top'); tp.append(avatar(d.name)); const nm = h('div'); nm.append(h('div', 'deal-n', d.name));
       const sv = Number(d.setup) || 0, mo = Number(d.monthly) || 0;
       nm.append(h('div', 'deal-m', [d.trade, mo || sv ? money(sv) + ' + ' + money(mo) + '/mo' : 'Referral partner'].filter(Boolean).join(' · ')));
@@ -506,12 +512,13 @@ function renderClients(clients, payments) {
   for (const c of clients) {
     const paid = payments.filter((p) => key(p.client) === key(c.name)).reduce((a, p) => a + (Number(p.amount) || 0), 0);
     const days = c.start ? daysSince(c.start + 'T12:00:00') : null;
-    const card = h('div', 'card');
+    const card = h('div', 'card clickable');
+    card.addEventListener('click', (e) => { if (!e.target.closest('a,button')) openClient(c); });
     const top = h('div', 'row'); top.style.padding = '0'; top.append(avatar(c.name));
     const m = h('div', 'row-m'); m.append(h('div', 'row-t', c.name), h('div', 'row-s', [c.owner, c.area].filter(Boolean).join(' · ')));
     top.append(m);
     if (c.founding === true) top.append(h('span', 'pill t-y', 'Founding'));
-    top.append(h('span', 'pill t-green', c.status || 'Active'));
+    top.append(h('span', 'pill ' + ({ Active: 't-green', Paused: 't-y', Cancelled: 't-red' }[c.status || 'Active'] || 't-gray'), c.status || 'Active'));
     card.append(top);
     const kv = h('div', 'kv');
     for (const [l, v] of [['Monthly', money(c.monthly)], ['Paid so far', money(paid)], ['Client for', days == null ? '—' : days + (days === 1 ? ' day' : ' days')]]) { const d = h('div'); d.append(h('span', null, l), h('b', 'num', v)); kv.append(d); }
@@ -537,16 +544,22 @@ function renderDomains(list) {
 }
 
 // ---------- money ----------
+const payKey = (p) => p.date || (p.month ? p.month + '-01' : '');
+function payDate(p) {
+  if (p.date) return new Date(p.date + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return p.month ? monthLabel(p.month) + ' ’' + p.month.slice(2, 4) : '—';
+}
 function renderLedger(payments) {
   const el = $('ledger'); el.replaceChildren();
-  const rows = [...payments].sort((a, b) => String(b.month).localeCompare(String(a.month)));
+  const rows = [...payments].sort((a, b) => payKey(b).localeCompare(payKey(a)));
   if (!rows.length) { const tr = h('tr'); const td = h('td', 'empty', 'No payments logged yet.'); td.colSpan = 5; tr.append(td); el.append(tr); return; }
   for (const p of rows) {
-    const tr = h('tr');
+    const tr = h('tr', 'clickable');
+    tr.addEventListener('click', (e) => { if (!e.target.closest('button')) openPayment(p); });
     const d = h('button', 'del'); d.type = 'button'; d.setAttribute('aria-label', 'Delete payment'); d.append(icon('x'));
-    d.onclick = () => { if (d.dataset.armed) remove('payments', p.id); else { d.dataset.armed = '1'; d.style.color = 'var(--red)'; toast('Tap again to delete'); setTimeout(() => { delete d.dataset.armed; d.style.color = ''; }, 2500); } };
+    d.onclick = () => remove('payments', p.id, 'Payment deleted');
     const tdDel = h('td'); tdDel.append(d);
-    tr.append(h('td', null, p.month ? monthLabel(p.month) + ' ’' + p.month.slice(2, 4) : '—'), h('td', null, p.client || ''), h('td', null, p.kind || ''), h('td', 'n num', money(p.amount)), tdDel);
+    tr.append(h('td', null, payDate(p)), h('td', null, p.client || ''), h('td', null, p.kind || ''), h('td', 'n num', money(p.amount)), tdDel);
     el.append(tr);
   }
 }
@@ -606,9 +619,169 @@ function renderSim() {
   el.append(svg, tip);
 }
 
+
+// ---------- pop-up editor ----------
+const SHEET = (() => {
+  const bg = h('div', 'sheet-bg'); bg.hidden = true;
+  const sh = h('div', 'sheet'); sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true');
+  bg.append(sh); document.body.append(bg);
+  bg.addEventListener('click', (e) => { if (e.target === bg) closeSheet(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !bg.hidden) closeSheet();
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && lastGroup && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); undo(); }
+  });
+  return { bg, sh };
+})();
+function closeSheet() {
+  SHEET.bg.classList.remove('open'); document.body.style.overflow = '';
+  setTimeout(() => { if (!SHEET.bg.classList.contains('open')) { SHEET.bg.hidden = true; SHEET.sh.replaceChildren(); } }, 220);
+}
+function field(f, row) {
+  const wrap = h('div', 'field' + (f.full ? ' full' : '') + (f.type === 'checkbox' ? ' check' : ''));
+  const id = 'f-' + f.k;
+  const lab = h('label', null, f.label); lab.htmlFor = id;
+  let el;
+  const v = f.get ? f.get(row) : row[f.k];
+  if (f.type === 'select') { el = h('select', 'in'); for (const [val, text] of f.options) { const o = new Option(text, val); if (String(v ?? '') === val) o.selected = true; el.append(o); } if (v && !f.options.some((o) => o[0] === String(v))) el.append(new Option(v, v, true, true)); }
+  else if (f.type === 'textarea') { el = h('textarea', 'in'); el.rows = 3; el.value = v || ''; }
+  else if (f.type === 'checkbox') { el = h('input'); el.type = 'checkbox'; el.checked = v === true; }
+  else { el = h('input', 'in'); el.type = f.type || 'text'; el.value = v ?? ''; if (f.type === 'number') { el.inputMode = 'decimal'; el.step = 'any'; } if (f.list) el.setAttribute('list', f.list); }
+  el.id = id; el.name = f.k; if (f.placeholder) el.placeholder = f.placeholder;
+  if (f.type === 'checkbox') wrap.append(el, lab); else wrap.append(lab, el);
+  return wrap;
+}
+function openSheet({ title, sub, collection, row, id, fields, extra = [], deleteLabel, onSave, saveLabel }) {
+  const sh = SHEET.sh; sh.replaceChildren();
+  sh.append(h('div', 'sheet-grab'));
+  const hd = h('div', 'sheet-h'); hd.append(avatar(title || '?'));
+  const tt = h('div', 'row-m'); tt.append(h('div', 't', title || 'New'), h('div', 'row-s', sub || '')); hd.append(tt);
+  const x = h('button', 'icon-btn'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.append(icon('x')); x.onclick = closeSheet; hd.append(x);
+  sh.append(hd);
+  if (extra.length) { const ex = h('div', 'sheet-sec'); ex.append(...extra); sh.append(ex); }
+  const form = h('form', 'sheet-sec');
+  form.append(h('div', 'sheet-lbl', 'Details'));
+  const grid = h('div', 'fields'); for (const f of fields) grid.append(field(f, row || {})); form.append(grid);
+  const foot = h('div', 'sheet-f');
+  if (row && deleteLabel) { const del = h('button', 'btn ghost danger'); del.type = 'button'; del.append(icon('x'), document.createTextNode(deleteLabel)); del.onclick = async () => { closeSheet(); await remove(collection, id, (title || 'Item') + ' removed'); }; foot.append(del); } else foot.append(h('span'));
+  const sv = h('button', 'btn pri'); sv.type = 'submit'; sv.append(icon('check'), document.createTextNode(saveLabel || 'Save')); foot.append(sv);
+  form.append(foot);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const vals = {};
+    for (const f of fields) {
+      const el = form.elements[f.k];
+      vals[f.k] = f.type === 'checkbox' ? el.checked : f.type === 'number' ? (el.value === '' ? 0 : Number(el.value)) : el.value.trim();
+    }
+    if (fields.some((f) => f.required && !vals[f.k])) { const bad = fields.find((f) => f.required && !vals[f.k]); form.elements[bad.k].focus(); return; }
+    const data = { ...(row ? clean(row) : {}), ...vals };
+    if (onSave) onSave(data, row || {});
+    sv.disabled = true; closeSheet();
+    await save(collection, id, data, (vals.name || vals.client || vals.title || title || 'Changes') + ' saved');
+  });
+  sh.append(form);
+  SHEET.bg.hidden = false; document.body.style.overflow = 'hidden';
+  requestAnimationFrame(() => SHEET.bg.classList.add('open'));
+}
+const opts = (arr) => arr.map((v) => Array.isArray(v) ? v : [v, v]);
+
+function openLead(l) {
+  const extra = [];
+  extra.push(leadActions(l, true));
+  if (tipBody(l)) extra.push(h('div', 'tip', tipBody(l)));
+  const sc = scriptFor(l);
+  if (sc) { const say = h('div', 'say'); const hd = h('div', 'say-h'); hd.append(icon('sparkle'), document.createTextNode(sc.head)); say.append(hd, h('p', null, sc.text)); if (sc.offer) say.append(h('p', 'offer', 'Offer: ' + sc.offer)); extra.push(say); }
+  const ob = h('div'); ob.append(h('span', 'lbl', 'How did the call go?'));
+  const outs = h('div', 'outs');
+  for (const [k, label, ic, tint] of OUTCOMES) { const b = h('button', 'out' + ((l.status || '') === k ? ' on ' + tint : '')); b.type = 'button'; b.append(icon(ic), document.createTextNode(label)); b.onclick = () => { closeSheet(); logOutcome(l, k); }; outs.append(b); }
+  ob.append(outs); extra.push(ob);
+  const inPipe = state.items.deals.find((x) => x.id === l.id);
+  const pb = h('button', 'btn'); pb.type = 'button'; pb.append(icon('board'), document.createTextNode(inPipe ? 'Open in pipeline' : 'Add to pipeline'));
+  pb.onclick = () => {
+    if (inPipe) { openDeal(inPipe); return; }
+    closeSheet();
+    const st = l.status || '';
+    save('deals', l.id, { name: l.name, trade: l.trade || '', area: l.town || '', stage: st === 'sent' ? 'Demo sent' : st === 'interested' ? 'Deciding' : 'Pitched', setup: PLAN.SETUP, monthly: PLAN.MONTHLY, lastTouch: dayKey(Date.now()), next: '', note: '' }, l.name + ' added to pipeline');
+  };
+  extra.push(pb);
+  openSheet({
+    title: l.name, sub: [l.trade, l.town].filter(Boolean).join(' · ') || 'Lead', collection: 'leads', row: l, id: l.id, deleteLabel: 'Remove lead', extra,
+    fields: [
+      { k: 'name', label: 'Business', full: true, required: true },
+      { k: 'trade', label: 'Trade' }, { k: 'town', label: 'Town' },
+      { k: 'owner', label: 'Owner' }, { k: 'first', label: 'First name' },
+      { k: 'phone', label: 'Phone', type: 'tel' },
+      { k: 'status', label: 'Status', type: 'select', options: [['', 'New'], ...OUTCOMES.map((o) => [o[0], o[1]])] },
+      { k: 'site', label: 'Website', type: 'select', options: Object.entries(SITE).map(([k, v]) => [k, k ? v[0] : 'Not checked']) },
+      { k: 'link', label: 'Link', type: 'url', placeholder: 'https://' },
+      { k: 'notes', label: 'Notes', type: 'textarea', full: true },
+      { k: 'tip', label: 'Research notes', type: 'textarea', full: true },
+    ],
+    onSave: (d, old) => { if (d.status !== (old.status || '')) { d.updatedAt = new Date().toISOString(); if (d.status) d.called = true; } },
+  });
+}
+function openDeal(d) {
+  const lead = state.items.leads.find((l) => l.id === d.id || String(l.name).toLowerCase() === String(d.name).toLowerCase());
+  const extra = [];
+  if (lead) { const b = h('button', 'btn'); b.type = 'button'; b.append(icon('phone'), document.createTextNode('Open in call list')); b.onclick = () => openLead(lead); extra.push(b); }
+  openSheet({
+    title: d.name, sub: (d.stage || 'Deal') + (d.trade ? ' · ' + d.trade : ''), collection: 'deals', row: d, id: d.id, deleteLabel: 'Delete deal', extra,
+    fields: [
+      { k: 'name', label: 'Business', full: true, required: true },
+      { k: 'trade', label: 'Trade' }, { k: 'area', label: 'Area' },
+      { k: 'stage', label: 'Stage', type: 'select', options: opts([...STAGES, 'Lost']) },
+      { k: 'lastTouch', label: 'Last contact', type: 'date' },
+      { k: 'setup', label: 'Setup fee ($)', type: 'number' }, { k: 'monthly', label: 'Monthly ($)', type: 'number' },
+      { k: 'next', label: 'Next step', full: true },
+      { k: 'note', label: 'Notes', type: 'textarea', full: true },
+    ],
+  });
+}
+function openClient(c) {
+  const key = (s) => String(s || '').trim().toLowerCase();
+  const paid = state.items.payments.filter((p) => key(p.client) === key(c.name)).reduce((a, p) => a + (Number(p.amount) || 0), 0);
+  const kv = h('div', 'kv'); for (const [l, v] of [['Monthly', money(c.monthly)], ['Paid so far', money(paid)], ['Since', c.start || '—']]) { const d = h('div'); d.append(h('span', null, l), h('b', 'num', v)); kv.append(d); }
+  openSheet({
+    title: c.name, sub: (c.status || 'Active') + ' client', collection: 'clients', row: c, id: c.id, deleteLabel: 'Delete client', extra: [kv],
+    fields: [
+      { k: 'name', label: 'Business', full: true, required: true },
+      { k: 'owner', label: 'Owner' }, { k: 'area', label: 'Area' },
+      { k: 'plan', label: 'Plan', full: true },
+      { k: 'monthly', label: 'Monthly ($)', type: 'number' }, { k: 'setup', label: 'Setup fee ($)', type: 'number' },
+      { k: 'start', label: 'Start date', type: 'date' },
+      { k: 'status', label: 'Status', type: 'select', options: opts(['Active', 'Paused', 'Cancelled']) },
+      { k: 'site', label: 'Website', type: 'url', full: true, placeholder: 'https://' },
+      { k: 'founding', label: 'Founding client', type: 'checkbox', full: true },
+    ],
+  });
+}
+function payList() {
+  let dl = $('pay-names'); if (!dl) { dl = h('datalist'); dl.id = 'pay-names'; document.body.append(dl); }
+  dl.replaceChildren(); const names = new Set([...state.items.clients, ...state.items.deals].map((x) => x.name).filter(Boolean));
+  for (const n of names) dl.append(new Option(n));
+}
+function openPayment(p) {
+  payList();
+  openSheet({
+    title: p.client || 'Payment', sub: money(p.amount) + ' · ' + (p.kind || 'Payment') + ' · ' + payDate(p), collection: 'payments', row: p, id: p.id, deleteLabel: 'Delete payment',
+    fields: [
+      { k: 'client', label: 'Business', full: true, required: true, list: 'pay-names' },
+      { k: 'amount', label: 'Amount ($)', type: 'number', required: true },
+      { k: 'kind', label: 'Type', type: 'select', options: opts(['Setup fee', 'Monthly', 'Other']) },
+      { k: 'date', label: 'Date', type: 'date', required: true, get: (r) => payKey(r) },
+    ],
+    onSave: (d) => { d.month = d.date.slice(0, 7); d.amount = Math.round(d.amount * 100) / 100; },
+  });
+}
+function openTask(t) {
+  openSheet({
+    title: t.title, sub: 'To-do', collection: 'tasks', row: t, id: t.id, deleteLabel: 'Delete to-do',
+    fields: [{ k: 'title', label: 'To-do', full: true, required: true }, { k: 'area', label: 'Tag' }, { k: 'done', label: 'Done', type: 'checkbox' }],
+  });
+}
+
 // ---------- forms and controls ----------
 const thisMonth = () => dayKey(Date.now()).slice(0, 7);
-function setMonth() { $('pay-form').elements.month.value = thisMonth(); }
+function setMonth() { $('pay-form').elements.date.value = dayKey(Date.now()); }
 function onSubmit(id, fn) {
   $(id).addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -619,22 +792,22 @@ function onSubmit(id, fn) {
 const slug = (s) => String(s).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || uid('l');
 onSubmit('task-form', async (f) => {
   const v = f.elements.todo.value.trim(); if (!v) return;
-  if (await save('tasks', uid('t'), { title: v.slice(0, 120), area: '', done: false, order: 100 + state.items.tasks.length })) f.reset();
+  if (await save('tasks', uid('t'), { title: v.slice(0, 120), area: '', done: false, order: 100 + state.items.tasks.length }, 'Added to-do')) f.reset();
 });
 onSubmit('lead-form', async (f) => {
   const v = f.elements.name.value.trim(); if (!v) return;
   let id = slug(v); if (state.items.leads.some((l) => l.id === id)) id = id.slice(0, 32) + '-' + Date.now().toString(36).slice(-5);
   const data = { name: v.slice(0, 90), trade: f.elements.trade.value.trim(), town: f.elements.town.value.trim(), phone: f.elements.phone.value.trim(), owner: f.elements.owner.value.trim(), first: f.elements.owner.value.trim().split(' ')[0] || '', site: f.elements.site.value, status: '', called: false, notes: '', tip: '', order: 400 };
-  if (await save('leads', id, data)) { f.reset(); f.hidden = true; toast('Added ' + v); }
+  if (await save('leads', id, data, 'Added ' + v)) { f.reset(); f.hidden = true; }
 });
 onSubmit('deal-form', async (f) => {
   const v = f.elements.biz.value.trim(); if (!v) return;
-  if (await save('deals', uid('d'), { name: v.slice(0, 80), trade: f.elements.trade.value.trim().slice(0, 60), area: '', stage: f.elements.stage.value, setup: PLAN.SETUP, monthly: PLAN.MONTHLY, lastTouch: dayKey(Date.now()), next: f.elements.step.value.trim().slice(0, 140), note: '' })) { f.reset(); f.hidden = true; document.querySelector('#view-pipeline details').open = false; }
+  if (await save('deals', uid('d'), { name: v.slice(0, 80), trade: f.elements.trade.value.trim().slice(0, 60), area: '', stage: f.elements.stage.value, setup: PLAN.SETUP, monthly: PLAN.MONTHLY, lastTouch: dayKey(Date.now()), next: f.elements.step.value.trim().slice(0, 140), note: '' }, 'Added ' + v)) { f.reset(); f.hidden = true; document.querySelector('#view-pipeline details').open = false; }
 });
 onSubmit('pay-form', async (f) => {
-  const amt = Number(f.elements.amount.value), m = f.elements.month.value, c = f.elements.client.value.trim();
-  if (!c || !(amt > 0) || !m) return;
-  if (await save('payments', uid('p'), { client: c.slice(0, 80), amount: Math.round(amt * 100) / 100, kind: f.elements.kind.value, month: m })) { f.reset(); setMonth(); f.closest('details').open = false; toast('Payment saved'); }
+  const amt = Number(f.elements.amount.value), date = f.elements.date.value, c = f.elements.client.value.trim();
+  if (!c || !(amt > 0) || !date) return;
+  if (await save('payments', uid('p'), { client: c.slice(0, 80), amount: Math.round(amt * 100) / 100, kind: f.elements.kind.value, date, month: date.slice(0, 7) }, 'Payment saved')) { f.reset(); setMonth(); f.closest('details').open = false; }
 });
 document.querySelector('#view-pipeline details').addEventListener('toggle', (e) => { $('deal-form').hidden = !e.target.open; });
 $('add-lead-btn').addEventListener('click', () => { const f = $('lead-form'); f.hidden = !f.hidden; if (!f.hidden) f.elements.name.focus(); });

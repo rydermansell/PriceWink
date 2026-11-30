@@ -233,9 +233,9 @@
       </div>
       <div class="card">
         <div class="card-h"><div class="card-t"><span class="ico t-green"><svg class="i"><use href="#i-wallet"/></svg></span>Payments outside Stripe</div></div>
-        <div class="table-w"><table><thead><tr><th>Month</th><th>Client</th><th>Type</th><th class="n">Amount</th><th></th></tr></thead><tbody id="ledger"></tbody></table></div>
+        <div class="table-w"><table><thead><tr><th>Date</th><th>Business</th><th>Type</th><th class="n">Amount</th><th></th></tr></thead><tbody id="ledger"></tbody></table></div>
         <details class="add"><summary class="btn"><svg class="i"><use href="#i-plus"/></svg>Log a payment</summary>
-          <form class="form" id="pay-form"><input class="in" name="client" placeholder="Client" aria-label="Client" required maxlength="80" autocomplete="off"><input class="in" name="amount" type="number" min="1" step="0.01" placeholder="Amount" aria-label="Amount in dollars" required inputmode="decimal"><select class="in" name="kind" aria-label="Payment type"><option>Setup fee</option><option>Monthly</option><option>Other</option></select><input class="in" name="month" type="month" aria-label="Month" required><button class="btn pri" type="submit">Save payment</button></form>
+          <form class="form" id="pay-form"><input class="in" name="client" placeholder="Client" aria-label="Client" required maxlength="80" autocomplete="off"><input class="in" name="amount" type="number" min="1" step="0.01" placeholder="Amount" aria-label="Amount in dollars" required inputmode="decimal"><select class="in" name="kind" aria-label="Payment type"><option>Setup fee</option><option>Monthly</option><option>Other</option></select><input class="in" name="date" type="date" aria-label="Date" required><button class="btn pri" type="submit">Save payment</button></form>
         </details>
         <p class="note" style="margin-top:12px">For cash, Zelle and checks. Stripe payments count automatically.</p>
       </div>
