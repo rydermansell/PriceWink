@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-title" content="PriceWink">
 <title>Sign in · PriceWink</title>
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png?v=3">
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -19,7 +19,7 @@ html,body{margin:0;height:100%;background:#09090B;color:#EDEDEF;font-family:ui-s
 main{min-height:100%;display:grid;place-items:center;padding:24px}
 .box{width:100%;max-width:340px}
 .mark{width:44px;height:44px;border-radius:11px;background:#0B1B33;display:grid;place-items:center;margin-bottom:20px}
-.mark svg{width:28px;height:28px}
+.mark svg{width:44px;height:44px;display:block}
 h1{font-size:20px;font-weight:600;letter-spacing:-.01em;margin:0 0 4px}
 p{font-size:14px;color:#71717A;margin:0 0 24px}
 label{display:block;font-size:12.5px;color:#A1A1AA;margin-bottom:6px}
@@ -33,7 +33,7 @@ button:disabled{opacity:.6}
 <body>
 <main>
 <form class="box" id="f">
-  <div class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-18 12 12)"><path d="M4 8.5 9 4h11v16H9l-5-4.5z" fill="#ffc933"/><circle cx="8.3" cy="12" r="1.6" fill="#0b1b33"/></g><path d="M20 2.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z" fill="#fff"/></svg></div>
+  <div class="mark"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#0B1B33"/><g transform="rotate(-20 18 21)"><path d="M12 13h14.5a2.5 2.5 0 0 1 2.5 2.5v11a2.5 2.5 0 0 1-2.5 2.5H12l-6-8z" fill="#FFC933"/><circle cx="12.6" cy="21" r="2.2" fill="#0B1B33"/></g><path d="M32.5 5q.7 2.8 3.5 3.5q-2.8.7-3.5 3.5q-.7-2.8-3.5-3.5q2.8-.7 3.5-3.5z" fill="#FFC933"/></svg></div>
   <h1>PriceWink</h1>
   <p>Owner dashboard</p>
   <label for="pc">Passcode</label>
