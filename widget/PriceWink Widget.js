@@ -44,6 +44,14 @@ async function getData(key) {
   return d;
 }
 
+// Your logo (the same one as getpricewink.com), downloaded once and kept on the phone.
+async function logo() {
+  const fm = FileManager.local();
+  const path = fm.joinPath(fm.documentsDirectory(), "pricewink-logo-v3.png");
+  if (fm.fileExists(path)) return fm.readImage(path);
+  try { const img = await new Request(SITE + "/icon-192.png?v=3").loadImage(); fm.writeImage(path, img); return img; } catch (e) { return null; }
+}
+
 function background(W, H) {
   const ctx = new DrawContext();
   ctx.size = new Size(W, H); ctx.opaque = true; ctx.respectScreenScale = false;
@@ -142,7 +150,10 @@ async function build() {
 
   const row = w.addStack(); row.layoutHorizontally();
   const left = row.addStack(); left.layoutVertically();
-  txt(left, "Monthly revenue", Font.mediumSystemFont(12), C.muted);
+  const head = left.addStack(); head.centerAlignContent();
+  const lg = await logo();
+  if (lg) { const li = head.addImage(lg); li.imageSize = new Size(16, 16); li.cornerRadius = 4.5; head.addSpacer(6); }
+  txt(head, "Monthly revenue", Font.mediumSystemFont(12), C.muted);
   left.addSpacer(2);
   txt(left, money(d.thisMonth), big(small ? 32 : 36), C.ink);
   left.addSpacer(2);
