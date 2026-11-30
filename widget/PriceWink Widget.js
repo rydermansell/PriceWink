@@ -60,34 +60,37 @@ function background(W, H) {
   return ctx.getImage();
 }
 
-// Revenue bar chart: one bar per month, current month in yellow.
-function barChart(vals, labels, W, H, withLabels) {
+// Revenue line graph: one point per month (last 6 months), this month highlighted.
+function revenueChart(vals, labels, W, H, withLabels) {
   const ctx = new DrawContext();
   ctx.size = new Size(W, H); ctx.opaque = false; ctx.respectScreenScale = true;
-  const labH = withLabels ? 13 : 0, topPad = withLabels ? 14 : 2;
-  const chartH = H - labH - topPad;
-  const n = vals.length, slot = W / n, bw = Math.min(16, slot * 0.58);
-  const max = Math.max(1, ...vals);
-  ctx.setFillColor(col("#FFFFFF", 0.08)); ctx.fillRect(new Rect(0, topPad + chartH, W, 1));
-  vals.forEach((v, i) => {
+  const labH = withLabels ? 12 : 0, top = withLabels ? 14 : 5, bot = H - labH - 4, padX = 7;
+  const n = vals.length, max = Math.max(1, ...vals) * 1.05;
+  const X = (i) => padX + (W - padX * 2) * i / Math.max(1, n - 1);
+  const Y = (v) => bot - (bot - top) * (v / max);
+  const pts = vals.map((v, i) => new Point(X(i), Y(v)));
+  // guide lines
+  ctx.setFillColor(col("#FFFFFF", 0.06));
+  for (const f of [0, 0.5, 1]) ctx.fillRect(new Rect(0, Math.round(bot - (bot - top) * f), W, 1));
+  // smooth curve through the points
+  const curve = (path) => { path.move(pts[0]); for (let i = 1; i < n; i++) { const p0 = pts[i - 1], p1 = pts[i], cx = (p0.x + p1.x) / 2; path.addCurve(p1, new Point(cx, p0.y), new Point(cx, p1.y)); } };
+  const area = new Path(); curve(area); area.addLine(new Point(pts[n - 1].x, bot)); area.addLine(new Point(pts[0].x, bot)); area.closeSubpath();
+  ctx.addPath(area); ctx.setFillColor(col(C.yellow, 0.1)); ctx.fillPath();
+  for (const [lw, a] of [[7, 0.1], [2.4, 1]]) { const line = new Path(); curve(line); ctx.addPath(line); ctx.setStrokeColor(col(C.yellow, a)); ctx.setLineWidth(lw); ctx.strokePath(); }
+  pts.forEach((p, i) => {
     const last = i === n - 1;
-    const bh = v > 0 ? Math.max(4, chartH * (v / max)) : 3;
-    const x = slot * i + (slot - bw) / 2, y = topPad + chartH - bh;
-    const tr = new Path(); tr.addRoundedRect(new Rect(x, topPad, bw, chartH), 4, 4); ctx.addPath(tr); ctx.setFillColor(col("#FFFFFF", 0.035)); ctx.fillPath();
-    const p = new Path(); p.addRoundedRect(new Rect(x, y, bw, bh), 4, 4); ctx.addPath(p);
-    ctx.setFillColor(last ? col(C.yellow) : v > 0 ? col("#FFFFFF", 0.32) : col("#FFFFFF", 0.1)); ctx.fillPath();
+    if (last) { ctx.setFillColor(col(C.yellow, 0.25)); ctx.fillEllipse(new Rect(p.x - 6.5, p.y - 6.5, 13, 13)); }
+    ctx.setFillColor(col(C.yellow)); ctx.fillEllipse(new Rect(p.x - (last ? 3.5 : 2), p.y - (last ? 3.5 : 2), last ? 7 : 4, last ? 7 : 4));
     if (withLabels) {
-      ctx.setFont(Font.mediumSystemFont(9)); ctx.setTextAlignedCenter();
-      ctx.setTextColor(last ? C.ink : C.muted);
-      ctx.drawTextInRect(labels[i], new Rect(slot * i, H - labH + 2, slot, labH));
-      if (last && v > 0) {
-        ctx.setFont(Font.mediumMonospacedSystemFont(9));
-        ctx.setTextColor(col(C.yellow));
-        const lw = 40; ctx.setTextAlignedRight();
-        ctx.drawTextInRect(short(v), new Rect(Math.min(W - lw, x + bw - lw + 6), y - 13, lw, 12));
-      }
+      ctx.setFont(Font.mediumSystemFont(8.5)); ctx.setTextAlignedCenter(); ctx.setTextColor(last ? C.ink : C.muted);
+      ctx.drawTextInRect(labels[i], new Rect(p.x - 12, H - labH, 24, labH));
     }
   });
+  if (withLabels && vals[n - 1] > 0) {
+    const p = pts[n - 1];
+    ctx.setFont(Font.mediumMonospacedSystemFont(9)); ctx.setTextColor(col(C.yellow)); ctx.setTextAlignedRight();
+    ctx.drawTextInRect(short(vals[n - 1]), new Rect(p.x - 52, Math.max(0, p.y - 15), 44, 12));
+  }
   return ctx.getImage();
 }
 
@@ -145,7 +148,7 @@ async function build() {
 
   const spark = (d.spark && d.spark.length) ? d.spark : [d.lastMonth || 0, d.thisMonth || 0];
   const now = new Date();
-  const labels = spark.map((_, i) => { const dt = new Date(now.getFullYear(), now.getMonth() - (spark.length - 1 - i), 15); return dt.toLocaleDateString("en-US", { month: "short" }).slice(0, 1); });
+  const labels = spark.map((_, i) => { const dt = new Date(now.getFullYear(), now.getMonth() - (spark.length - 1 - i), 15); return dt.toLocaleDateString("en-US", { month: "short" }); });
   const diff = (d.thisMonth || 0) - (d.lastMonth || 0);
 
   const row = w.addStack(); row.layoutHorizontally();
@@ -164,7 +167,7 @@ async function build() {
   left.addSpacer();
 
   if (small) {
-    const img = left.addImage(barChart(spark, labels, 128, 34, false)); img.imageSize = new Size(128, 34);
+    const img = left.addImage(revenueChart(spark, labels, 128, 36, false)); img.imageSize = new Size(128, 36);
     left.addSpacer(6);
     txt(left, d.goalPct + "% of " + short(d.goal) + " goal", monoF(9.5), C.muted);
     return w;
@@ -179,9 +182,10 @@ async function build() {
 
   row.addSpacer();
   const right = row.addStack(); right.layoutVertically(); right.size = new Size(150, 0);
-  txt(right, "LAST 6 MONTHS", monoF(8.5), C.muted);
+  const rh = right.addStack(); rh.centerAlignContent();
+  txt(rh, "REVENUE BY MONTH", monoF(8.5), C.muted);
   right.addSpacer(4);
-  const chart = right.addImage(barChart(spark, labels, 150, 82, true)); chart.imageSize = new Size(150, 82);
+  const chart = right.addImage(revenueChart(spark, labels, 150, 80, true)); chart.imageSize = new Size(150, 80);
   right.addSpacer();
   const stats = right.addStack(); stats.centerAlignContent();
   mini(stats, "phone.fill", C.blue, d.callsToday ?? 0, "calls");
