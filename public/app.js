@@ -443,7 +443,7 @@ function renderLedger(payments) {
     const d = h('button', 'del'); d.type = 'button'; d.setAttribute('aria-label', 'Delete payment'); d.append(icon('x'));
     d.onclick = () => { if (d.dataset.armed) remove('payments', p.id); else { d.dataset.armed = '1'; d.style.color = 'var(--red)'; toast('Tap again to delete'); setTimeout(() => { delete d.dataset.armed; d.style.color = ''; }, 2500); } };
     const tdDel = h('td'); tdDel.append(d);
-    tr.append(h('td', null, p.month ? monthLabel(p.month, true) : '—'), h('td', null, p.client || ''), h('td', null, p.kind || ''), h('td', 'n num', money(p.amount)), tdDel);
+    tr.append(h('td', null, p.month ? monthLabel(p.month) + ' ’' + p.month.slice(2, 4) : '—'), h('td', null, p.client || ''), h('td', null, p.kind || ''), h('td', 'n num', money(p.amount)), tdDel);
     el.append(tr);
   }
 }
