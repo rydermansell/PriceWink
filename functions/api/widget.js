@@ -16,7 +16,7 @@ export async function onRequestGet({ request, env }) {
   const followUps = items.leads.filter((l) => ['sent', 'interested', 'callback'].includes(l.status)).length;
   return json({
     monthLabel: s.monthLabel, thisMonth: s.thisMonth, lastMonth: s.lastMonth, goal: s.goal, goalPct: s.goalPct,
-    label: 'Monthly revenue', mrr: s.mrr, coldDeals: s.coldDeals, callsToday, followUps,
+    label: 'Monthly revenue', lastLabel: s.lastLabel, spark: s.months.map((m) => m.total), activeClients: s.activeClients, mrr: s.mrr, coldDeals: s.coldDeals, callsToday, followUps,
     next: next ? { title: next.title, start: next.start } : null,
     updated: new Date().toISOString(),
   });
