@@ -19,5 +19,6 @@ export async function onRequest(context) {
   res.headers.set('referrer-policy', 'no-referrer');
   res.headers.set('x-content-type-options', 'nosniff');
   res.headers.set('x-robots-tag', 'noindex, nofollow');
+  if (!/\.(png|svg|ico)$/.test(url.pathname)) res.headers.set('cache-control', 'no-cache, must-revalidate');
   return res;
 }
