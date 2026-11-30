@@ -1,9 +1,10 @@
-import { json, safeEqual, loadItems, loadStripe, loadCalendar, summarize } from '../../lib/core.js';
+import { json, safeEqual, cfg, loadItems, loadStripe, loadCalendar, summarize } from '../../lib/core.js';
 
 // Headline numbers for the home-screen widget. Needs ?key= matching WIDGET_KEY; never returns names of clients or deals.
 export async function onRequestGet({ request, env }) {
   const key = new URL(request.url).searchParams.get('key') || '';
-  if (!env.WIDGET_KEY || !safeEqual(key, env.WIDGET_KEY)) {
+  const WK = cfg(env).WIDGET_KEY;
+  if (!WK || !safeEqual(key, WK)) {
     await new Promise((r) => setTimeout(r, 400));
     return json({ error: 'Bad widget key' }, 401);
   }

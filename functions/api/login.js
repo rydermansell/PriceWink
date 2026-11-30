@@ -1,10 +1,10 @@
-import { json, makeSession, safeEqual, SESSION_DAYS } from '../../lib/core.js';
+import { json, makeSession, safeEqual, SESSION_DAYS, cfg } from '../../lib/core.js';
 
 export async function onRequestPost({ request, env }) {
-  if (!env.PASSCODE) return json({ error: 'The passcode has not been set up in Cloudflare yet.' }, 503);
+  if (!cfg(env).PASSCODE) return json({ error: 'The passcode has not been set up in Cloudflare yet.' }, 503);
   let body = {};
   try { body = await request.json(); } catch { /* empty */ }
-  if (!safeEqual(String(body.passcode || ''), env.PASSCODE)) {
+  if (!safeEqual(String(body.passcode || '').trim(), cfg(env).PASSCODE)) {
     await new Promise((r) => setTimeout(r, 600));
     return json({ error: 'That passcode is not right.' }, 401);
   }
