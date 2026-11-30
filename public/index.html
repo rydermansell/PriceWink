@@ -17,6 +17,10 @@
 </head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+<symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
 <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></symbol>
 <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
 <symbol id="i-board" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></symbol>
@@ -118,7 +122,7 @@
     <div class="stats">
       <div class="card stat"><div class="stat-top"><span class="lbl">Recurring</span><span class="ico sm t-green"><svg class="i"><use href="#i-trend"/></svg></span></div><div class="v num" id="k-mrr">&mdash;</div><div class="s mono"><b id="k-active">&mdash;</b> paying monthly</div></div>
       <div class="card stat"><div class="stat-top"><span class="lbl">Calls today</span><svg class="ring" id="k-ring" viewBox="0 0 36 36"></svg></div><div class="v num"><span id="k-calls">&mdash;</span><span class="of mono">/<span id="k-callgoal">20</span></span></div><div class="spark" id="k-spark" role="img" aria-label="Calls per day, last 14 days"></div></div>
-      <div class="card stat"><div class="stat-top"><span class="lbl">Overdue follow-ups</span><span class="ico sm t-red"><svg class="i"><use href="#i-flame"/></svg></span></div><div class="v num" id="k-overdue">&mdash;</div><div class="s mono">untouched 3+ days</div></div>
+      <div class="card stat"><div class="stat-top"><span class="lbl">Follow-ups due</span><span class="ico sm t-red"><svg class="i"><use href="#i-flame"/></svg></span></div><div class="v num" id="k-overdue">&mdash;</div><div class="s mono">ready to text</div></div>
       <div class="card stat"><div class="stat-top"><span class="lbl">Set aside for taxes</span><span class="ico sm t-orange"><svg class="i"><use href="#i-shield"/></svg></span></div><div class="v num" id="k-tax">&mdash;</div><div class="s mono">25% of <b id="k-earned">&mdash;</b></div></div>
     </div>
 
@@ -151,6 +155,12 @@
       </div>
     </div>
 
+    <div class="card wins clickable" id="wins" style="margin-top:14px">
+      <div class="card-h"><div class="card-t"><span class="ico t-y"><svg class="i"><use href="#i-trophy"/></svg></span>Wins</div><span class="mono subtle" id="wins-count"></span></div>
+      <div class="wins-row" id="wins-row"></div>
+      <div class="wins-next" id="wins-next"></div>
+    </div>
+
     <div class="sec-h"><h2><span class="ico sm t-gray"><svg class="i"><use href="#i-bolt"/></svg></span>Shortcuts</h2></div>
     <div class="links">
       <a class="ln" href="https://www.getpricewink.com" target="_blank" rel="noopener"><span class="ico t-y"><svg class="i"><use href="#i-globe"/></svg></span><span><b>getpricewink.com</b><small>Your website</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
@@ -166,7 +176,7 @@
 
   <!-- CALLS -->
   <section class="view" id="view-calls" data-view="calls" hidden>
-    <div class="vh"><h1>Calls</h1><button class="btn" type="button" id="add-lead-btn"><svg class="i"><use href="#i-plus"/></svg>Add business</button></div>
+    <div class="vh"><h1>Calls</h1><div class="vh-acts"><button class="btn icon" type="button" id="call-settings" aria-label="Preview link settings"><svg class="i"><use href="#i-gear"/></svg></button><button class="btn" type="button" id="insights-btn"><svg class="i"><use href="#i-trend"/></svg>What&rsquo;s working</button><button class="btn" type="button" id="add-lead-btn"><svg class="i"><use href="#i-plus"/></svg>Add</button></div></div>
     <div class="callstats">
       <div class="card cs"><span class="ico t-blue"><svg class="i"><use href="#i-phone"/></svg></span><div><div class="v num" id="c-today">&mdash;</div><small>Calls today</small></div></div>
       <div class="card cs"><span class="ico t-purple"><svg class="i"><use href="#i-target"/></svg></span><div><div class="v num" id="c-week">&mdash;</div><small>This week</small></div></div>
@@ -185,6 +195,7 @@
     </form>
 
     <div class="chips" id="lead-filters">
+      <button class="seg" type="button" data-f="due">Due now <b id="f-due">0</b></button>
       <button class="seg on" type="button" data-f="todo">To call <b id="f-todo">0</b></button>
       <button class="seg" type="button" data-f="follow">Follow up <b id="f-follow">0</b></button>
       <button class="seg" type="button" data-f="retry">Try again <b id="f-retry">0</b></button>
@@ -219,7 +230,14 @@
   <!-- MONEY -->
   <section class="view" id="view-money" data-view="money" hidden>
     <div class="vh"><h1>Money</h1></div>
-    <div class="grid">
+    <div class="card forecast">
+      <div class="card-h"><div class="card-t"><span class="ico t-green"><svg class="i"><use href="#i-cal"/></svg></span>Payday forecast</div><span class="mono subtle" id="fc-left"></span></div>
+      <div class="fc-top"><div><span class="lbl">On track for by <span id="fc-end"></span></span><div class="v num" id="fc-total">&mdash;</div></div><div class="fc-side"><span class="lbl">Collected</span><b class="num" id="fc-got">&mdash;</b><span class="lbl">Still coming</span><b class="num" id="fc-due">&mdash;</b></div></div>
+      <div class="track fc-track"><i id="fc-bar-got"></i><i id="fc-bar-due"></i></div>
+      <ul class="rows" id="fc-rows"></ul>
+      <p class="note" id="fc-next"></p>
+    </div>
+    <div class="grid" style="margin-top:14px">
       <div class="card">
         <div class="card-h"><div class="card-t"><span class="ico t-purple"><svg class="i"><use href="#i-card"/></svg></span>Stripe</div><span class="chip t-gray" id="stripe-status">Checking</span></div>
         <dl class="kl">

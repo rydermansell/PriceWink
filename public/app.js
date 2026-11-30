@@ -37,6 +37,12 @@ const telOf = (p) => { let t = String(p || '').replace(/[^\d+]/g, ''); if (/^\d{
 const fitOf = (l) => { const m = String(l.tip || '').match(/^Fit (\d+)\/10/); return m ? +m[1] : null; };
 const tipBody = (l) => String(l.tip || '').replace(/^Fit \d+\/10( so far)?( \([^)]*\))?\.\s*/, '');
 const siteGroup = (s) => (s === 'none' || s === 'facebook') ? 'nosite' : s === 'weak' ? 'weak' : s === 'site' ? 'site' : '';
+// Follow-up timing: how many days after the last touch each status comes back up.
+const DUE_AFTER = { sent: 3, interested: 2, callback: 1, voicemail: 2, noanswer: 2 };
+const dueIn = (l) => { const n = DUE_AFTER[l.status || '']; if (n == null) return null; const d = daysSince(l.updatedAt); return d == null ? 0 : n - d; };
+const isDue = (l) => { const x = dueIn(l); return x != null && x <= 0; };
+const DEFAULT_PREVIEW = 'https://www.getpricewink.com';
+const settings = () => (state && state.items.settings.find((x) => x.id === 'main')) || {};
 
 let state = null, simRate = 2, tab = 'home', leadFilter = 'todo', siteFilter = '', query = '', showCount = 30;
 
@@ -130,7 +136,7 @@ function render() {
   document.querySelectorAll('.sk').forEach((e) => e.classList.remove('sk'));
 
   const cs = callStats(it.calls, it.leads);
-  const overdue = it.leads.filter((l) => FOLLOW.has(l.status || '') && (daysSince(l.updatedAt) ?? 99) >= 3).length;
+  const overdue = it.leads.filter(isDue).length;
 
   // hero
   countUp($('m-total'), s.thisMonth);
@@ -160,7 +166,7 @@ function render() {
 
   const nextEv = upcoming(state.calendar)[0];
   const bits = [];
-  if (cs.followCount) bits.push(plural(cs.followCount, 'follow-up', 'follow-ups') + ' waiting');
+  if (cs.dueCount) bits.push(plural(cs.dueCount, 'follow-up', 'follow-ups') + ' due');
   bits.push(cs.today ? plural(cs.today, 'call', 'calls') + ' today' : 'no calls yet today');
   if (nextEv) bits.push('next: ' + nextEv.e.title.replace(/^Optional\s*·\s*/, '') + (nextEv.now ? ' (now)' : ' at ' + fmtTime(nextEv.e.start)));
   const sub = bits.join(' · '); $('hello-sub').textContent = sub.charAt(0).toUpperCase() + sub.slice(1);
@@ -175,6 +181,8 @@ function render() {
   renderDomains(it.renewals);
   renderLedger(it.payments);
   renderStripe(state.stripe, s.stripe);
+  renderForecast();
+  renderWins();
   if (tab === 'money') renderSim();
   $('updated').textContent = 'Updated ' + fmtTime(Date.now());
   firstRender = false;
@@ -189,8 +197,8 @@ function upcoming(cal) {
 function until(ms) { const m = Math.max(0, Math.round(ms / 6e4)); if (m < 60) return m + 'm'; const hh = Math.floor(m / 60); return hh < 24 ? hh + 'h ' + (m % 60) + 'm' : Math.round(hh / 24) + 'd'; }
 
 function nextLead(leads) {
-  const ov = leads.filter((l) => FOLLOW.has(l.status || '')).sort((a, b) => (daysSince(b.updatedAt) ?? 99) - (daysSince(a.updatedAt) ?? 99));
-  if (ov.length && (daysSince(ov[0].updatedAt) ?? 99) >= 2) return { l: ov[0], why: 'Follow-up, ' + OUT[ov[0].status][1].toLowerCase() + ' ' + ago(daysSince(ov[0].updatedAt) ?? 0) };
+  const ov = leads.filter((l) => FOLLOW.has(l.status || '') && isDue(l)).sort((a, b) => (dueIn(a) ?? 0) - (dueIn(b) ?? 0));
+  if (ov.length) return { l: ov[0], why: 'Follow-up, ' + OUT[ov[0].status][1].toLowerCase() + ' ' + ago(daysSince(ov[0].updatedAt) ?? 0) };
   const todo = leads.filter((l) => bucket(l) === 'todo' && telOf(l.phone)).sort((a, b) => ((fitOf(b) ?? -1) - (fitOf(a) ?? -1)) || ((a.order || 0) - (b.order || 0)));
   if (todo.length) return { l: todo[0], why: 'Best fit not called yet' + (fitOf(todo[0]) != null ? ', ' + fitOf(todo[0]) + '/10' : '') };
   return ov.length ? { l: ov[0], why: 'Follow-up' } : null;
@@ -296,9 +304,9 @@ function callStats(calls, leads) {
   const t = calls.filter((c) => dayKey(c.at) === today);
   const w = calls.filter((c) => Date.parse(c.at) >= weekAgo);
   const reached = w.filter((c) => REACHED.has(c.outcome)).length;
-  const counts = { todo: 0, follow: 0, retry: 0, done: 0, all: leads.length };
-  for (const l of leads) counts[bucket(l)]++;
-  return { today: t.length, week: w.length, reachPct: w.length ? Math.round((reached / w.length) * 100) : null, hot: leads.filter((l) => l.status === 'interested' || l.status === 'won').length, counts, followCount: counts.follow };
+  const counts = { due: 0, todo: 0, follow: 0, retry: 0, done: 0, all: leads.length };
+  for (const l of leads) { counts[bucket(l)]++; if (isDue(l)) counts.due++; }
+  return { today: t.length, week: w.length, reachPct: w.length ? Math.round((reached / w.length) * 100) : null, hot: leads.filter((l) => l.status === 'interested' || l.status === 'won').length, counts, followCount: counts.follow, dueCount: counts.due };
 }
 function bucket(l) { const st = l.status || ''; if (FOLLOW.has(st)) return 'follow'; if (RETRY.has(st)) return 'retry'; if (st === 'won' || st === 'no') return 'done'; return l.called ? 'retry' : 'todo'; }
 
@@ -342,23 +350,25 @@ function renderCalls(cs) {
   $('c-week').textContent = cs.week;
   $('c-reach').textContent = cs.reachPct == null ? '—' : cs.reachPct + '%';
   $('c-hot').textContent = cs.hot;
-  for (const k of ['todo', 'follow', 'retry', 'done', 'all']) $('f-' + k).textContent = cs.counts[k];
-  const b = $('calls-badge'); b.hidden = !cs.followCount; b.textContent = cs.followCount;
+  for (const k of ['due', 'todo', 'follow', 'retry', 'done', 'all']) $('f-' + k).textContent = cs.counts[k];
+  const b = $('calls-badge'); b.hidden = !cs.dueCount; b.textContent = cs.dueCount;
+  if (firstRender && cs.dueCount && leadFilter === 'todo') { leadFilter = 'due'; document.querySelectorAll('#lead-filters .seg').forEach((x) => x.classList.toggle('on', x.dataset.f === 'due')); }
   renderLeads();
 }
 
 function renderLeads() {
   const el = $('leads'); el.replaceChildren();
   const q = query.trim().toLowerCase();
-  let list = state.items.leads.filter((l) => q ? [l.name, l.trade, l.town, l.owner].join(' ').toLowerCase().includes(q) : (leadFilter === 'all' || bucket(l) === leadFilter));
+  let list = state.items.leads.filter((l) => q ? [l.name, l.trade, l.town, l.owner].join(' ').toLowerCase().includes(q) : leadFilter === 'due' ? isDue(l) : (leadFilter === 'all' || bucket(l) === leadFilter));
   if (siteFilter) list = list.filter((l) => siteGroup(l.site) === siteFilter);
   const rank = { interested: 0, callback: 1, sent: 2, voicemail: 3, noanswer: 4, won: 5, no: 6 };
   list.sort((a, b) => {
+    if (leadFilter === 'due' && !q) return ((rank[a.status] ?? 9) - (rank[b.status] ?? 9)) || ((dueIn(a) ?? 0) - (dueIn(b) ?? 0));
     if (leadFilter === 'todo' && !q) return ((fitOf(b) ?? -1) - (fitOf(a) ?? -1)) || ((a.order || 0) - (b.order || 0));
     if (leadFilter === 'follow' || leadFilter === 'retry') return ((rank[a.status] ?? 9) - (rank[b.status] ?? 9)) || ((daysSince(b.updatedAt) ?? 0) - (daysSince(a.updatedAt) ?? 0));
     return ((fitOf(b) ?? -1) - (fitOf(a) ?? -1)) || String(a.name).localeCompare(String(b.name));
   });
-  if (!list.length) { el.append(h('div', 'card empty', q ? 'No business matches “' + query.trim() + '”.' : 'Nothing here right now.')); $('more').hidden = true; return; }
+  if (!list.length) { el.append(h('div', 'card empty', q ? 'No business matches “' + query.trim() + '”.' : leadFilter === 'due' ? 'No follow-ups due. You’re caught up.' : 'Nothing here right now.')); $('more').hidden = true; return; }
   for (const l of list.slice(0, showCount)) el.append(leadCard(l));
   $('more').hidden = list.length <= showCount;
   $('more').textContent = 'Show ' + Math.min(30, list.length - showCount) + ' more';
@@ -384,7 +394,9 @@ function leadCard(l) {
   if (l.first || l.owner) { const oc = h('span', 'chip t-gray'); oc.append(icon('users'), document.createTextNode(l.first || String(l.owner).split(/[ ,(]/)[0])); chips.append(oc); }
   if (l.phone) chips.append(h('span', 'chip t-gray num', l.phone));
   const d = daysSince(l.updatedAt);
-  if (l.called && d != null) { const ac = h('span', 'chip ' + (FOLLOW.has(st) && d >= 3 ? 't-red' : 't-gray')); ac.append(icon('clock'), document.createTextNode(ago(d))); chips.append(ac); }
+  const di = dueIn(l);
+  if (di != null) { const ac = h('span', 'chip ' + (di <= 0 ? 't-red' : 't-gray')); ac.append(icon('clock'), document.createTextNode(di <= 0 ? 'Follow-up due' + (di < 0 ? ' \u00b7 ' + (-di) + 'd late' : '') : 'Follow up in ' + di + 'd')); chips.append(ac); }
+  else if (l.called && d != null) { const ac = h('span', 'chip t-gray'); ac.append(icon('clock'), document.createTextNode(ago(d))); chips.append(ac); }
   card.append(chips);
   card.append(leadActions(l));
   return card;
@@ -395,22 +407,22 @@ function leadActions(l, inSheet) {
   if (tel) { const a = h('a', 'btn call'); a.href = 'tel:' + tel; a.append(icon('phone'), document.createTextNode('Call')); acts.append(a); }
   const msg = textFor(l);
   if (tel && msg) { const a = h('a', 'btn text'); a.href = 'sms:' + tel + '&body=' + encodeURIComponent(msg); a.append(icon('msg'), document.createTextNode('Text')); acts.append(a); }
+  if (tel && !['won', 'no'].includes(l.status || '')) acts.append(previewBtn(l));
   const mp = h('a', 'btn' + (inSheet ? '' : ' icon')); mp.href = mapsUrl(l); mp.target = '_blank'; mp.rel = 'noopener'; mp.setAttribute('aria-label', 'Open ' + l.name + ' on the map'); mp.append(icon('pin')); if (inSheet) mp.append(document.createTextNode('Map')); acts.append(mp);
-  if (!inSheet) { const ed = h('button', 'btn icon'); ed.type = 'button'; ed.setAttribute('aria-label', 'Open ' + l.name); ed.append(icon('note')); ed.onclick = () => openLead(l); acts.append(ed); }
   return acts;
 }
 
 function renderHot(leads) {
   const el = $('hot'); el.replaceChildren();
-  const list = leads.filter((l) => FOLLOW.has(l.status || '')).map((l) => ({ l, d: daysSince(l.updatedAt) ?? 99 }))
-    .sort((a, b) => ({ interested: 0, callback: 1, sent: 2 }[a.l.status] - { interested: 0, callback: 1, sent: 2 }[b.l.status]) || b.d - a.d).slice(0, 6);
+  const list = leads.filter((l) => FOLLOW.has(l.status || '')).map((l) => ({ l, d: daysSince(l.updatedAt) ?? 99, due: isDue(l) }))
+    .sort((a, b) => (b.due - a.due) || ({ interested: 0, callback: 1, sent: 2 }[a.l.status] - { interested: 0, callback: 1, sent: 2 }[b.l.status]) || b.d - a.d).slice(0, 6);
   if (!list.length) { el.append(h('li', 'empty', 'Nobody waiting on you. Nice.')); return; }
   for (const { l, d } of list) {
     const li = h('li', 'row clickable');
     li.addEventListener('click', (e) => { if (!e.target.closest('a,button')) openLead(l); });
     li.append(avatar(l.name));
     const m = h('div', 'row-m'); m.append(h('div', 'row-t', l.name));
-    const sub = h('div', 'row-s'); sub.textContent = OUT[l.status][1] + ' · ' + (d >= 99 ? 'no date' : ago(d)); m.append(sub);
+    const sub = h('div', 'row-s'); sub.textContent = OUT[l.status][1] + ' · ' + (d >= 99 ? 'no date' : ago(d)); if (isDue(l)) sub.prepend(h('span', 'due-dot', 'Due · ')); m.append(sub);
     li.append(m);
     const tel = telOf(l.phone);
     if (tel) { const a = h('a', 'btn sm icon call'); a.href = 'tel:' + tel; a.setAttribute('aria-label', 'Call ' + l.name); a.append(icon('phone')); li.append(a); const msg = textFor(l); if (msg) { const t = h('a', 'btn sm icon text'); t.href = 'sms:' + tel + '&body=' + encodeURIComponent(msg); t.setAttribute('aria-label', 'Text ' + l.name); t.append(icon('msg')); li.append(t); } }
@@ -650,7 +662,7 @@ function field(f, row) {
   if (f.type === 'checkbox') wrap.append(el, lab); else wrap.append(lab, el);
   return wrap;
 }
-function openSheet({ title, sub, collection, row, id, fields, extra = [], deleteLabel, onSave, saveLabel }) {
+function openSheet({ title, sub, collection, row, id, fields = [], extra = [], deleteLabel, onSave, saveLabel, submit, detailsLabel }) {
   const sh = SHEET.sh; sh.replaceChildren();
   sh.append(h('div', 'sheet-grab'));
   const hd = h('div', 'sheet-h'); hd.append(avatar(title || '?'));
@@ -658,8 +670,9 @@ function openSheet({ title, sub, collection, row, id, fields, extra = [], delete
   const x = h('button', 'icon-btn'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.append(icon('x')); x.onclick = closeSheet; hd.append(x);
   sh.append(hd);
   if (extra.length) { const ex = h('div', 'sheet-sec'); ex.append(...extra); sh.append(ex); }
+  if (!fields.length) { sh.append(h('div', 'sheet-pad')); SHEET.bg.hidden = false; document.body.style.overflow = 'hidden'; requestAnimationFrame(() => SHEET.bg.classList.add('open')); return; }
   const form = h('form', 'sheet-sec');
-  form.append(h('div', 'sheet-lbl', 'Details'));
+  form.append(h('div', 'sheet-lbl', detailsLabel || 'Details'));
   const grid = h('div', 'fields'); for (const f of fields) grid.append(field(f, row || {})); form.append(grid);
   const foot = h('div', 'sheet-f');
   if (row && deleteLabel) { const del = h('button', 'btn ghost danger'); del.type = 'button'; del.append(icon('x'), document.createTextNode(deleteLabel)); del.onclick = async () => { closeSheet(); await remove(collection, id, (title || 'Item') + ' removed'); }; foot.append(del); } else foot.append(h('span'));
@@ -673,6 +686,7 @@ function openSheet({ title, sub, collection, row, id, fields, extra = [], delete
       vals[f.k] = f.type === 'checkbox' ? el.checked : f.type === 'number' ? (el.value === '' ? 0 : Number(el.value)) : el.value.trim();
     }
     if (fields.some((f) => f.required && !vals[f.k])) { const bad = fields.find((f) => f.required && !vals[f.k]); form.elements[bad.k].focus(); return; }
+    if (submit) { sv.disabled = true; const ok = await submit(vals, form); sv.disabled = false; if (ok) closeSheet(); return; }
     const data = { ...(row ? clean(row) : {}), ...vals };
     if (onSave) onSave(data, row || {});
     sv.disabled = true; closeSheet();
@@ -713,6 +727,7 @@ function openLead(l) {
       { k: 'status', label: 'Status', type: 'select', options: [['', 'New'], ...OUTCOMES.map((o) => [o[0], o[1]])] },
       { k: 'site', label: 'Website', type: 'select', options: Object.entries(SITE).map(([k, v]) => [k, k ? v[0] : 'Not checked']) },
       { k: 'link', label: 'Link', type: 'url', placeholder: 'https://' },
+      { k: 'preview', label: 'Preview link (just for them)', type: 'url', full: true, placeholder: 'Leave empty to use your default' },
       { k: 'notes', label: 'Notes', type: 'textarea', full: true },
       { k: 'tip', label: 'Research notes', type: 'textarea', full: true },
     ],
@@ -740,11 +755,15 @@ function openClient(c) {
   const key = (s) => String(s || '').trim().toLowerCase();
   const paid = state.items.payments.filter((p) => key(p.client) === key(c.name)).reduce((a, p) => a + (Number(p.amount) || 0), 0);
   const kv = h('div', 'kv'); for (const [l, v] of [['Monthly', money(c.monthly)], ['Paid so far', money(paid)], ['Since', c.start || '—']]) { const d = h('div'); d.append(h('span', null, l), h('b', 'num', v)); kv.append(d); }
+  const inv = h('button', 'btn pri'); inv.type = 'button'; inv.append(icon('receipt'), document.createTextNode('Send invoice')); inv.onclick = () => openInvoice(c);
+  const extra = [kv, inv];
+  if (c.lastInvoice) { const li = h('p', 'note'); li.append(document.createTextNode('Last invoice: ' + money(c.lastInvoice.amount) + ' \u00b7 ' + (c.lastInvoice.what || '') + ' \u00b7 ' + c.lastInvoice.date + ' ')); if (c.lastInvoice.url) { const a = h('a', 'link', 'View'); a.href = c.lastInvoice.url; a.target = '_blank'; a.rel = 'noopener'; li.append(a); } extra.push(li); }
   openSheet({
-    title: c.name, sub: (c.status || 'Active') + ' client', collection: 'clients', row: c, id: c.id, deleteLabel: 'Delete client', extra: [kv],
+    title: c.name, sub: (c.status || 'Active') + ' client', collection: 'clients', row: c, id: c.id, deleteLabel: 'Delete client', extra,
     fields: [
       { k: 'name', label: 'Business', full: true, required: true },
       { k: 'owner', label: 'Owner' }, { k: 'area', label: 'Area' },
+      { k: 'email', label: 'Email (for invoices)', type: 'email' }, { k: 'phone', label: 'Phone', type: 'tel' },
       { k: 'plan', label: 'Plan', full: true },
       { k: 'monthly', label: 'Monthly ($)', type: 'number' }, { k: 'setup', label: 'Setup fee ($)', type: 'number' },
       { k: 'start', label: 'Start date', type: 'date' },
@@ -779,6 +798,201 @@ function openTask(t) {
   });
 }
 
+// ---------- preview sender ----------
+function previewLink(l) {
+  const t = l.preview || settings().previewUrl || DEFAULT_PREVIEW;
+  return t.replace(/\{name\}/g, encodeURIComponent(l.name || '')).replace(/\{slug\}/g, slug(l.name || ''));
+}
+function previewText(l) {
+  return 'Hi' + (l.first ? ' ' + l.first : '') + ', it’s Ryder with PriceWink. Here’s the preview I put together for ' + (l.name || 'your business') + ': ' + previewLink(l) + ' Customers can get a price and book a time right from it. Want me to set it up with your real prices?';
+}
+function previewBtn(l) {
+  const a = h('a', 'btn'); a.href = 'sms:' + telOf(l.phone) + '&body=' + encodeURIComponent(previewText(l));
+  a.append(icon('send'), document.createTextNode('Preview'));
+  a.title = 'Text them a preview and mark it sent';
+  a.addEventListener('click', () => { save('leads', l.id, { ...clean(l), status: 'sent', called: true, updatedAt: new Date().toISOString() }, 'Preview sent to ' + l.name); });
+  return a;
+}
+function openCallSettings() {
+  const row = state.items.settings.find((x) => x.id === 'main');
+  const help = h('p', 'note', 'This link goes in every preview text. Add {name} where the business name should go, for example https://demo.getpricewink.com/?b={name}. You can also set a link for one business in its pop-up.');
+  openSheet({ title: 'Preview link', sub: 'Used by the Preview button', collection: 'settings', row: row || { previewUrl: DEFAULT_PREVIEW }, id: 'main', extra: [help], detailsLabel: 'Default link',
+    fields: [{ k: 'previewUrl', label: 'Preview link', type: 'url', full: true, required: true }] });
+}
+
+// ---------- what's working ----------
+const titleCase = (s) => String(s).replace(/\b\w/g, (c) => c.toUpperCase());
+const normTrade = (t) => titleCase(String(t || '').toLowerCase().split(/[\/,(&]| and /)[0].trim().replace(/\s*(services?|company|co)$/, '').trim());
+const normTown = (t) => titleCase(String(t || '').toLowerCase().split(/[\/,(]/)[0].trim());
+function winRates(by) {
+  const m = new Map();
+  for (const l of state.items.leads) {
+    if (!l.called && !l.status) continue;
+    const k = by === 'trade' ? normTrade(l.trade) : normTown(l.town);
+    if (!k) continue;
+    const r = m.get(k) || { k, called: 0, yes: 0, won: 0 };
+    r.called++; if (['interested', 'sent', 'won'].includes(l.status)) r.yes++; if (l.status === 'won') r.won++;
+    m.set(k, r);
+  }
+  return [...m.values()].sort((a, b) => (b.yes / b.called - a.yes / a.called) || b.called - a.called);
+}
+function openInsights(by = 'trade') {
+  const wrap = h('div', 'ins');
+  const tabs = h('div', 'chips');
+  for (const [k, t] of [['trade', 'By trade'], ['town', 'By town']]) { const b = h('button', 'seg' + (k === by ? ' on' : ''), t); b.type = 'button'; b.onclick = () => openInsights(k); tabs.append(b); }
+  wrap.append(tabs);
+  const rows = winRates(by);
+  const called = state.items.leads.filter((l) => l.called || l.status).length;
+  const yes = state.items.leads.filter((l) => ['interested', 'sent', 'won'].includes(l.status)).length;
+  const top = rows.find((r) => r.called >= 3 && r.yes > 0);
+  wrap.append(h('p', 'sentence', top ? `Best so far: ${top.k}, ${top.yes} of ${top.called} said yes. Overall ${yes} of ${called}.` : `${yes} of ${called} businesses you’ve reached said yes so far.`));
+  if (!rows.length) wrap.append(h('p', 'empty', 'Log a few calls and this fills in.'));
+  const list = h('div', 'ins-list');
+  for (const r of rows.slice(0, 10)) {
+    const pct = Math.round(r.yes / r.called * 100);
+    const row = h('div', 'ins-row');
+    const top2 = h('div', 'ins-top'); top2.append(h('span', 'ins-k', r.k), h('span', 'mono subtle', r.yes + '/' + r.called + ' yes' + (r.won ? ' · ' + r.won + ' won' : '')));
+    const bar = h('div', 'bar'); const i = h('i'); i.style.width = Math.max(3, pct) + '%'; if (pct >= 40) i.className = 'g'; bar.append(i);
+    row.append(top2, bar); list.append(row);
+  }
+  wrap.append(list);
+  wrap.append(h('p', 'note', '“Yes” means interested, sent a preview, or signed up. Trust a row more once it has 5+ calls.'));
+  openSheet({ title: 'What’s working', sub: 'Who says yes most often', extra: [wrap] });
+}
+
+// ---------- invoices ----------
+function openInvoice(c) {
+  const key = (s) => String(s || '').trim().toLowerCase();
+  const paidSetup = state.items.payments.some((p) => key(p.client) === key(c.name) && p.kind === 'Setup fee');
+  const what = paidSetup ? 'Monthly' : 'Setup fee';
+  const amount = what === 'Monthly' ? Number(c.monthly) || PLAN.MONTHLY : Number(c.setup) || PLAN.SETUP;
+  const note = h('p', 'note', 'Stripe emails the invoice to your client with a pay button. It shows up as paid here once they pay.');
+  openSheet({
+    title: c.name, sub: 'New invoice', row: { email: c.email || '', amount, what, description: '' }, extra: [note], detailsLabel: 'Invoice', saveLabel: 'Send invoice',
+    fields: [
+      { k: 'email', label: 'Client email', type: 'email', full: true, required: true },
+      { k: 'what', label: 'For', type: 'select', options: opts(['Setup fee', 'Monthly', 'Other']) },
+      { k: 'amount', label: 'Amount ($)', type: 'number', required: true },
+      { k: 'description', label: 'Note on invoice (optional)', full: true, placeholder: 'PriceWink website + quote tool' },
+    ],
+    submit: async (v) => {
+      const desc = 'PriceWink · ' + v.what + (v.description ? ' · ' + v.description : '');
+      const r = await fetch('/api/invoice', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: v.email, name: c.name, amount: v.amount, description: desc }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { banner(d.error || 'Couldn’t send the invoice.'); toast('Invoice not sent'); return false; }
+      await save('clients', c.id, { ...clean(c), email: v.email, lastInvoice: { amount: v.amount, what: v.what, date: dayKey(Date.now()), url: d.url || '' } }, 'Invoice sent to ' + v.email);
+      return true;
+    },
+  });
+}
+
+// ---------- payday forecast ----------
+function renderForecast() {
+  const mk = thisMonth(), now = new Date();
+  const [y, m] = mk.split('-').map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const today = Number(dayKey(Date.now()).slice(8, 10));
+  const key = (s) => String(s || '').trim().toLowerCase();
+  const pm = (p) => p.month || String(p.date || '').slice(0, 7);
+  const rows = state.items.clients.filter((c) => (c.status || 'Active') === 'Active').map((c) => {
+    const started = String(c.start || '');
+    const paid = state.items.payments.filter((p) => key(p.client) === key(c.name) && pm(p) === mk).reduce((a, p) => a + (Number(p.amount) || 0), 0);
+    const newThisMonth = started.slice(0, 7) === mk;
+    const day = Math.min(last, Number(started.slice(8, 10)) || 1);
+    const monthlyPaid = state.items.payments.some((p) => key(p.client) === key(c.name) && pm(p) === mk && p.kind === 'Monthly');
+    const due = newThisMonth || monthlyPaid ? 0 : Number(c.monthly) || 0;
+    return { c, paid, due, day, newThisMonth };
+  });
+  const got = state.summary.thisMonth;
+  const due = rows.reduce((a, r) => a + r.due, 0);
+  const total = got + due;
+  $('fc-end').textContent = now.toLocaleDateString('en-US', { timeZone: TZ, month: 'short' }) + ' ' + last;
+  $('fc-total').textContent = money(total);
+  $('fc-got').textContent = money(got);
+  $('fc-due').textContent = money(due);
+  $('fc-left').textContent = last === today ? 'last day' : plural(last - today, 'day', 'days') + ' left';
+  const scale = Math.max(total, PLAN.GOAL);
+  requestAnimationFrame(() => { $('fc-bar-got').style.width = (got / scale * 100) + '%'; $('fc-bar-due').style.width = (due / scale * 100) + '%'; });
+  const el = $('fc-rows'); el.replaceChildren();
+  if (!rows.length) el.append(h('li', 'empty', 'No active clients yet.'));
+  for (const r of rows) {
+    const li = h('li', 'row clickable'); li.onclick = () => openClient(r.c);
+    li.append(avatar(r.c.name));
+    const mm = h('div', 'row-m'); mm.append(h('div', 'row-t', r.c.name));
+    const late = r.due && r.day < today;
+    mm.append(h('div', 'row-s', r.due ? 'Monthly due ' + monthLabel(mk) + ' ' + r.day + (late ? ' · late' : '') : r.newThisMonth ? 'New this month · monthly starts next month' : 'Paid this month'));
+    li.append(mm);
+    li.append(h('span', 'pill ' + (r.due ? (late ? 't-red' : 't-y') : 't-green'), r.due ? money(r.due) + ' due' : money(r.paid) + ' paid'));
+    el.append(li);
+  }
+  $('fc-next').textContent = 'Next month: ' + money(state.summary.mrr) + ' in monthly fees from ' + plural(state.summary.activeClients, 'client', 'clients') + '.';
+}
+
+// ---------- wins ----------
+function winsList() {
+  const it = state.items, s = state.summary;
+  const callsByDay = {}; for (const c of it.calls) { const k = dayKey(c.at); callsByDay[k] = (callsByDay[k] || 0) + 1; }
+  const bestDay = Math.max(0, ...Object.values(callsByDay));
+  const bestMonth = Math.max(0, ...s.months.map((m) => m.total));
+  const previews = it.leads.filter((l) => ['sent', 'interested', 'won'].includes(l.status)).length;
+  const nC = it.clients.length;
+  return [
+    { id: 'call1', t: 'First call logged', ic: 'phone', cur: it.calls.length, goal: 1 },
+    { id: 'prev1', t: 'First preview sent', ic: 'send', cur: previews, goal: 1 },
+    { id: 'client1', t: 'First client', ic: 'users', cur: nC, goal: 1 },
+    { id: 'm100', t: 'First $100 month', ic: 'dollar', cur: bestMonth, goal: 100, money: true },
+    { id: 'day20', t: '20 calls in one day', ic: 'flame', cur: bestDay, goal: 20 },
+    { id: 'found', t: 'Founding spots filled', ic: 'star', cur: 3 - s.foundingLeft, goal: 3 },
+    { id: 'm500', t: 'First $500 month', ic: 'dollar', cur: bestMonth, goal: 500, money: true },
+    { id: 'calls100', t: '100 calls', ic: 'phone', cur: it.calls.length, goal: 100 },
+    { id: 'client5', t: '5 clients', ic: 'users', cur: nC, goal: 5 },
+    { id: 'm1k', t: 'First $1,000 month', ic: 'trophy', cur: bestMonth, goal: 1000, money: true },
+    { id: 'mrr1k', t: '$1,000 a month recurring', ic: 'target', cur: s.mrr, goal: 1000, money: true },
+    { id: 'client10', t: '10 clients', ic: 'trophy', cur: nC, goal: 10 },
+  ].map((w) => ({ ...w, done: w.cur >= w.goal }));
+}
+function renderWins() {
+  const list = winsList();
+  const st = state.items.settings.find((x) => x.id === 'wins');
+  const seen = (st && st.at) || {};
+  const fresh = list.filter((w) => w.done && !seen[w.id]);
+  if (fresh.length) {
+    const at = { ...seen }; for (const w of fresh) at[w.id] = dayKey(Date.now());
+    post({ collection: 'settings', id: 'wins', data: { at } });
+    const local = state.items.settings.find((x) => x.id === 'wins'); if (local) local.at = at; else state.items.settings.push({ id: 'wins', at });
+    if (st) { celebrate(); toast('New win: ' + fresh[fresh.length - 1].t); }
+  }
+  const done = list.filter((w) => w.done), next = list.find((w) => !w.done);
+  $('wins-count').textContent = done.length + ' / ' + list.length;
+  const row = $('wins-row'); row.replaceChildren();
+  for (const w of list) { const b = h('span', 'badge-w' + (w.done ? ' on' : '')); b.title = w.t; b.append(icon(w.done ? w.ic : 'lock')); row.append(b); }
+  const nx = $('wins-next'); nx.replaceChildren();
+  if (next) {
+    const top = h('div', 'goal-top'); top.append(h('span', null, 'Next: ' + next.t), h('b', 'num mono', (next.money ? money(next.cur) : Math.round(next.cur)) + ' / ' + (next.money ? money(next.goal) : next.goal)));
+    const tr = h('div', 'track'); const i = h('i'); tr.append(i);
+    nx.append(top, tr); requestAnimationFrame(() => { i.style.width = Math.min(100, next.cur / next.goal * 100) + '%'; });
+  } else nx.append(h('p', 'note', 'Every win unlocked.'));
+}
+function openWins() {
+  const list = winsList(), at = (state.items.settings.find((x) => x.id === 'wins') || {}).at || {};
+  const wall = h('div', 'wall');
+  for (const w of list) {
+    const c = h('div', 'wall-i' + (w.done ? ' on' : ''));
+    const ic = h('span', 'badge-w' + (w.done ? ' on' : '')); ic.append(icon(w.done ? w.ic : 'lock'));
+    const m = h('div', 'row-m'); m.append(h('div', 'row-t', w.t));
+    m.append(h('div', 'row-s', w.done ? (at[w.id] ? 'Unlocked ' + new Date(at[w.id] + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : 'Unlocked') : (w.money ? money(w.cur) + ' of ' + money(w.goal) : Math.round(w.cur) + ' of ' + w.goal)));
+    c.append(ic, m); wall.append(c);
+  }
+  openSheet({ title: 'Wins', sub: list.filter((w) => w.done).length + ' of ' + list.length + ' unlocked', extra: [wall] });
+}
+function celebrate() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = h('div', 'confetti');
+  const cols = ['#FFC933', '#4ADE80', '#60A5FA', '#A78BFA', '#F472B6'];
+  for (let i = 0; i < 70; i++) { const p = h('i'); p.style.left = Math.random() * 100 + 'vw'; p.style.background = cols[i % cols.length]; p.style.animationDelay = Math.random() * 0.4 + 's'; p.style.setProperty('--x', (Math.random() * 200 - 100) + 'px'); p.style.setProperty('--r', (Math.random() * 720) + 'deg'); box.append(p); }
+  document.body.append(box); setTimeout(() => box.remove(), 2600);
+}
+
 // ---------- forms and controls ----------
 const thisMonth = () => dayKey(Date.now()).slice(0, 7);
 function setMonth() { $('pay-form').elements.date.value = dayKey(Date.now()); }
@@ -810,6 +1024,9 @@ onSubmit('pay-form', async (f) => {
   if (await save('payments', uid('p'), { client: c.slice(0, 80), amount: Math.round(amt * 100) / 100, kind: f.elements.kind.value, date, month: date.slice(0, 7) }, 'Payment saved')) { f.reset(); setMonth(); f.closest('details').open = false; }
 });
 document.querySelector('#view-pipeline details').addEventListener('toggle', (e) => { $('deal-form').hidden = !e.target.open; });
+$('insights-btn').addEventListener('click', () => openInsights());
+$('call-settings').addEventListener('click', openCallSettings);
+$('wins').addEventListener('click', openWins);
 $('add-lead-btn').addEventListener('click', () => { const f = $('lead-form'); f.hidden = !f.hidden; if (!f.hidden) f.elements.name.focus(); });
 $('lead-filters').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; leadFilter = b.dataset.f; showCount = 30; document.querySelectorAll('#lead-filters .seg').forEach((x) => x.classList.toggle('on', x === b)); renderLeads(); });
 $('site-filters').addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (!b) return; siteFilter = b.dataset.w; showCount = 30; document.querySelectorAll('#site-filters .seg').forEach((x) => x.classList.toggle('on', x === b)); renderLeads(); });
