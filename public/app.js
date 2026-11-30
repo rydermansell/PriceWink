@@ -1,20 +1,45 @@
 'use strict';
 const TZ = 'America/New_York';
 const STAGES = ['Lead', 'Pitched', 'Demo sent', 'Deciding', 'Won'];
-const PLAN = { GOAL: 1000, MONTHLY: 99, SETUP: 249, FOUND_PRICE: 199, CHURN: 0.03 };
+const STAGE_COLOR = { 'Lead': 'var(--muted)', 'Pitched': 'var(--blue)', 'Demo sent': 'var(--purple)', 'Deciding': 'var(--orange)', 'Won': 'var(--green)' };
+const PLAN = { GOAL: 1000, MONTHLY: 99, SETUP: 249, FOUND_PRICE: 199, CHURN: 0.03, CALL_GOAL: 20 };
+const OUTCOMES = [
+  ['noanswer', 'No answer', 'phone', 't-gray'],
+  ['voicemail', 'Voicemail', 'voicemail', 't-gray'],
+  ['callback', 'Call back', 'clock', 't-orange'],
+  ['sent', 'Sent preview', 'send', 't-blue'],
+  ['interested', 'Interested', 'flame', 't-y'],
+  ['won', 'Signed up', 'trophy', 't-green'],
+  ['no', 'Not interested', 'ban', 't-red'],
+];
+const OUT = Object.fromEntries(OUTCOMES.map((o) => [o[0], o]));
+const REACHED = new Set(['callback', 'sent', 'interested', 'won', 'no']);
+const FOLLOW = new Set(['sent', 'interested', 'callback']);
+const RETRY = new Set(['noanswer', 'voicemail']);
+const SITE = { none: ['No website', 't-red'], facebook: ['Facebook only', 't-orange'], weak: ['Weak site', 't-y'], site: ['Has website', 't-gray'], '': ['Website?', 't-gray'] };
+const AV = ['t-y', 't-blue', 't-green', 't-purple', 't-orange', 't-teal', 't-pink', 't-red'];
+
 const $ = (id) => document.getElementById(id);
 const money = (v) => '$' + Math.round(Number(v) || 0).toLocaleString('en-US');
-const signed = (v) => (v < 0 ? '−' : '+') + money(Math.abs(v));
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const icon = (name) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'i'); s.setAttribute('aria-hidden', 'true'); const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#i-' + name); s.append(u); return s; };
-const uid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const fmtDate = (d, o) => new Date(d).toLocaleDateString('en-US', { timeZone: TZ, ...o });
-const fmtTime = (d) => new Date(d).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
-const monthLabel = (key, long) => new Date(key + '-15T12:00:00Z').toLocaleDateString('en-US', { month: long ? 'long' : 'short', year: long ? 'numeric' : undefined, timeZone: 'UTC' });
 const svgEl = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const uid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const fmtTime = (d) => new Date(d).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
+const dayKey = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: TZ });
+const monthLabel = (key, long) => new Date(key + '-15T12:00:00Z').toLocaleDateString('en-US', { month: long ? 'long' : 'short', year: long ? 'numeric' : undefined, timeZone: 'UTC' });
+const initials = (name) => String(name || '?').replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
+const tintFor = (name) => { let x = 0; for (const c of String(name)) x = (x * 31 + c.charCodeAt(0)) >>> 0; return AV[x % AV.length]; };
+const avatar = (name) => h('span', 'avatar ' + tintFor(name), initials(name));
+const daysSince = (iso) => { if (!iso) return null; const t = Date.parse(iso); return isNaN(t) ? null : Math.max(0, Math.floor((Date.now() - t) / 864e5)); };
+const ago = (d) => d == null ? '' : d === 0 ? 'today' : d === 1 ? '1 day ago' : d + ' days ago';
+const telOf = (p) => { let t = String(p || '').replace(/[^\d+]/g, ''); if (/^\d{10}$/.test(t)) t = '+1' + t; return t; };
+const fitOf = (l) => { const m = String(l.tip || '').match(/^Fit (\d+)\/10/); return m ? +m[1] : null; };
+const tipBody = (l) => String(l.tip || '').replace(/^Fit \d+\/10( so far)?( \([^)]*\))?\.\s*/, '');
+const siteGroup = (s) => (s === 'none' || s === 'facebook') ? 'nosite' : s === 'weak' ? 'weak' : s === 'site' ? 'site' : '';
 
-let state = null;
-let simRate = 2;
+let state = null, simRate = 2, tab = 'home', leadFilter = 'todo', siteFilter = '', query = '', showCount = 30;
+const openLeads = new Set();
 
 // ---------- data ----------
 async function load() {
@@ -25,126 +50,293 @@ async function load() {
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'Could not load');
     state = d;
-    render();
     $('banner').hidden = true;
+    render();
   } catch (e) {
-    showBanner('Couldn’t refresh: ' + e.message);
+    banner('Couldn’t refresh: ' + e.message);
   } finally {
     $('refresh').classList.remove('spin');
   }
 }
-function showBanner(t) { $('banner').textContent = t; $('banner').hidden = false; }
-
-async function save(collection, id, data) {
-  const r = await fetch('/api/items', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ collection, id, data }) });
+function banner(t) { const b = $('banner'); b.replaceChildren(icon('bolt'), document.createTextNode(t)); b.hidden = false; }
+function toast(t) { const el = $('toast'); el.replaceChildren(icon('check'), document.createTextNode(t)); el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 2600); }
+async function post(body) {
+  const r = await fetch('/api/items', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   if (r.status === 401) { location.href = '/login'; return false; }
-  if (!r.ok) { showBanner('That didn’t save. Try again.'); return false; }
-  await load();
+  if (!r.ok) { banner('That didn’t save. Try again.'); return false; }
   return true;
 }
-async function remove(collection, id) {
-  const r = await fetch('/api/items', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ collection, id, delete: true }) });
-  if (!r.ok) { showBanner('That didn’t delete. Try again.'); return; }
-  await load();
-}
+async function save(collection, id, data, reload = true) { const ok = await post({ collection, id, data }); if (ok && reload) await load(); return ok; }
+async function remove(collection, id) { if (await post({ collection, id, delete: true })) await load(); }
 const clean = (row) => { const o = { ...row }; delete o.id; delete o._updated; return o; };
+
+// ---------- tabs ----------
+function setTab(t, push = true) {
+  tab = ['home', 'calls', 'pipeline', 'money'].includes(t) ? t : 'home';
+  document.querySelectorAll('[data-view]').forEach((v) => { v.hidden = v.dataset.view !== tab; });
+  document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  if (push) history.replaceState(null, '', '#' + tab);
+  window.scrollTo({ top: 0 });
+  if (state && tab === 'money') renderSim();
+}
 
 // ---------- render ----------
 function render() {
   const s = state.summary, it = state.items;
-  $('today-label').textContent = fmtDate(Date.now(), { weekday: 'long', month: 'long', day: 'numeric' });
+  const now = new Date();
+  $('today-label').textContent = now.toLocaleDateString('en-US', { timeZone: TZ, weekday: 'long', month: 'long', day: 'numeric' });
+  const hr = +now.toLocaleString('en-US', { timeZone: TZ, hour: 'numeric', hour12: false });
+  $('hello').textContent = (hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening') + ', Ryder';
   document.querySelectorAll('.sk').forEach((e) => e.classList.remove('sk'));
 
+  // hero
   $('m-label').textContent = s.monthLabel;
   $('m-total').textContent = money(s.thisMonth);
-  $('m-change').textContent = signed(s.change);
-  $('m-last').textContent = s.lastLabel;
+  const ch = $('m-change'); ch.className = 'chip num ' + (s.change >= 0 ? 't-green' : 't-red');
+  ch.replaceChildren(icon('trend'), document.createTextNode((s.change < 0 ? '−' : '+') + money(Math.abs(s.change)) + ' vs ' + s.lastLabel));
   $('m-goal').textContent = money(s.goal);
   $('m-pct').textContent = s.goalPct + '%';
   requestAnimationFrame(() => { $('m-bar').style.width = Math.min(100, Math.max(0, s.goalPct)) + '%'; });
   drawMonths(s.months);
 
+  // calls stats
+  const cs = callStats(it.calls, it.leads);
   $('k-mrr').textContent = money(s.mrr);
   $('k-active').textContent = s.activeClients;
-  $('k-earned').textContent = money(s.earnedAll);
-  $('k-stripe').textContent = money(s.earnedStripe);
+  $('k-calls').textContent = cs.today;
+  $('k-callgoal').textContent = PLAN.CALL_GOAL;
+  drawRing($('k-ring'), cs.today / PLAN.CALL_GOAL);
   $('k-pipe').textContent = '+' + money(s.pipelineMrr);
   $('k-open').textContent = s.openDeals;
   $('k-tax').textContent = money(s.taxReserve);
-  $('k-cold').textContent = s.coldDeals;
+  $('k-earned').textContent = money(s.earnedAll);
   $('k-founding').textContent = s.foundingLeft;
+  $('hello-sub').textContent = cs.followCount ? cs.followCount + ' people are waiting on a follow-up. ' + (cs.today ? cs.today + (cs.today === 1 ? ' call' : ' calls') + ' made today.' : 'No calls logged yet today.') : 'Here’s PriceWink today.';
 
-  renderFollowups(s.followups);
+  renderHot(it.leads);
   renderCalendar(state.calendar);
   renderTasks(it.tasks);
+  renderCalls(cs);
   renderPipeline(it.deals);
   renderClients(it.clients, it.payments);
   renderDomains(it.renewals);
   renderLedger(it.payments);
   renderStripe(state.stripe, s.stripe);
-  renderSim();
+  if (tab === 'money') renderSim();
   $('updated').textContent = 'Updated ' + fmtTime(Date.now());
+}
+
+function drawRing(svg, frac) {
+  svg.replaceChildren();
+  const C = 2 * Math.PI * 14;
+  svg.append(svgEl('circle', { cx: 18, cy: 18, r: 14, fill: 'none', stroke: 'rgba(255,255,255,.08)', 'stroke-width': 4 }));
+  const arc = svgEl('circle', { cx: 18, cy: 18, r: 14, fill: 'none', stroke: '#5B9CFF', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-dasharray': `${Math.max(frac > 0 ? 2 : 0, C * Math.min(1, frac))} ${C}`, transform: 'rotate(-90 18 18)' });
+  svg.append(arc);
 }
 
 function drawMonths(months) {
   const el = $('c-months'); el.replaceChildren();
-  const W = Math.max(240, el.clientWidth), H = 150, top = 20, bottom = 22;
+  const W = Math.max(240, el.clientWidth), H = 150, top = 22, bottom = 22;
   const max = Math.max(1, ...months.map((m) => m.total));
   const svg = svgEl('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}` });
-  svg.append(svgEl('line', { x1: 0, x2: W, y1: H - bottom + 0.5, y2: H - bottom + 0.5, stroke: '#1F2B40' }));
-  const slot = W / months.length, bw = Math.min(44, slot * 0.6);
+  const defs = svgEl('defs', {});
+  const g = svgEl('linearGradient', { id: 'barg', x1: 0, y1: 0, x2: 0, y2: 1 });
+  g.append(svgEl('stop', { offset: 0, 'stop-color': '#FFD45C' }), svgEl('stop', { offset: 1, 'stop-color': '#FF9F45' }));
+  defs.append(g); svg.append(defs);
+  const slot = W / months.length, bw = Math.min(40, slot * 0.56);
   months.forEach((m, i) => {
-    const bh = m.total ? Math.max(2, (H - top - bottom) * (m.total / max)) : 0;
+    const bh = m.total ? Math.max(3, (H - top - bottom) * (m.total / max)) : 3;
     const x = slot * i + (slot - bw) / 2, y = H - bottom - bh;
-    svg.append(svgEl('rect', { x, y, width: bw, height: bh, rx: 3, fill: i === months.length - 1 ? '#FFC933' : '#2A3850' }));
-    if (m.total) { const t = svgEl('text', { x: x + bw / 2, y: y - 6, 'text-anchor': 'middle', fill: '#B4BCCB', 'font-size': 11 }); t.textContent = money(m.total); svg.append(t); }
-    const l = svgEl('text', { x: x + bw / 2, y: H - 5, 'text-anchor': 'middle', fill: '#7D879A', 'font-size': 11 }); l.textContent = monthLabel(m.month); svg.append(l);
+    const last = i === months.length - 1;
+    svg.append(svgEl('rect', { x, y: top, width: bw, height: H - top - bottom, rx: 8, fill: 'rgba(255,255,255,.035)' }));
+    svg.append(svgEl('rect', { x, y, width: bw, height: bh, rx: 8, fill: last ? 'url(#barg)' : m.total ? 'rgba(91,156,255,.75)' : 'rgba(255,255,255,.08)' }));
+    if (m.total) { const t = svgEl('text', { x: x + bw / 2, y: y - 7, 'text-anchor': 'middle', fill: last ? '#FFE08A' : '#BAC3D3', 'font-size': 11.5, 'font-weight': 650 }); t.textContent = money(m.total); svg.append(t); }
+    const l = svgEl('text', { x: x + bw / 2, y: H - 5, 'text-anchor': 'middle', fill: last ? '#F5F3EE' : '#7D889C', 'font-size': 11, 'font-weight': last ? 650 : 400 }); l.textContent = monthLabel(m.month); svg.append(l);
   });
   el.append(svg);
 }
 
-function renderFollowups(list) {
-  const el = $('followups'); el.replaceChildren();
-  if (!list.length) { el.append(h('li', 'empty', 'No open deals.')); return; }
-  for (const r of list.slice(0, 7)) {
+// ---------- calls ----------
+function callStats(calls, leads) {
+  const today = dayKey(Date.now());
+  const weekAgo = Date.now() - 7 * 864e5;
+  const t = calls.filter((c) => dayKey(c.at) === today);
+  const w = calls.filter((c) => Date.parse(c.at) >= weekAgo);
+  const reached = w.filter((c) => REACHED.has(c.outcome)).length;
+  const counts = { todo: 0, follow: 0, retry: 0, done: 0, all: leads.length };
+  for (const l of leads) counts[bucket(l)]++;
+  return { today: t.length, week: w.length, reachPct: w.length ? Math.round((reached / w.length) * 100) : null, hot: leads.filter((l) => l.status === 'interested' || l.status === 'won').length, counts, followCount: counts.follow };
+}
+function bucket(l) { const st = l.status || ''; if (FOLLOW.has(st)) return 'follow'; if (RETRY.has(st)) return 'retry'; if (st === 'won' || st === 'no') return 'done'; return l.called ? 'retry' : 'todo'; }
+
+function scriptFor(l) {
+  const st = l.status || '';
+  const hi = 'Hi' + (l.first ? ', is this ' + l.first + '?' : ',') + ' this is Ryder, I’m local here in Knoxville. ';
+  const n = l.name || 'your business';
+  if (st === 'no' || st === 'won') return null;
+  if (FOLLOW.has(st)) return { head: 'Follow-up call', text: 'Hi' + (l.first ? ', is this ' + l.first + '?' : ',') + ' it’s Ryder. I sent over the preview site I built for ' + n + '. Did you get a chance to look? I can have it live with your real prices in a few days.' };
+  const ask = ' Can I text it to this number?';
+  const offer = { none: 'A full website with quotes and booking built in.', facebook: 'A full website with quotes and booking built in.', weak: 'A rebuilt site with quotes and booking built in.', site: 'The quote and booking tool added to the site they already have. No rebuild.' }[l.site] || '';
+  let text = '';
+  if (l.site === 'none') text = hi + 'I looked up ' + n + ' on Google and there’s no website on the listing, so people comparing companies can’t see your work or get a price. I’d like to put together a free preview of a site for you where customers get a price and book a time.' + ask;
+  else if (l.site === 'facebook') text = hi + 'I found ' + n + ' on Facebook and your reviews are great, but there’s no website, so people searching Google can’t see your work or get a price. I’d like to put together a free preview of a site for you where customers get a price and book a time.' + ask;
+  else if (l.site === 'weak') text = hi + 'I was looking at the website for ' + n + ' and I think it’s costing you calls. I’d like to put together a free preview of an upgraded one where customers get a price and book a time.' + ask;
+  else if (l.site === 'site') text = hi + 'I was on the website for ' + n + ' and saw customers have to call or fill out a form and wait for a price. I build a tool that plugs into the site you already have: customers get a price range in 30 seconds and book a time, and you get a text. Can I text you a preview made for you?';
+  else return { head: 'Before you call', text: 'Check Google Maps for a website, then set the website tag so the right pitch shows up here.' };
+  return { head: RETRY.has(st) ? 'Try again' : 'What to say', text, offer };
+}
+function textFor(l) {
+  const st = l.status || '';
+  if (st === 'no' || st === 'won' || !(l.called || st)) return '';
+  const hi = 'Hi' + (l.first ? ' ' + l.first : '') + ', ';
+  const n = l.name || 'your business';
+  if (st === 'sent' || st === 'interested') return hi + 'it’s Ryder. Just following up on the preview site I built for ' + n + '. Did you get a chance to look? I can have it live with your real prices in a few days.';
+  if (st === 'callback') return hi + 'it’s Ryder following up about the website for ' + n + '. Is now a good time for a quick call, or is there a better time today?';
+  return hi + 'this is Ryder, I’m local here in Knoxville. I tried calling earlier. I put together a free preview of a website for ' + n + ' where customers can get a price and book a time. OK if I text it over?';
+}
+function mapsUrl(l) { if (/facebook\.com/.test(l.link || '')) return l.link; return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([l.name, String(l.town || '').split('/')[0].trim(), 'TN'].filter(Boolean).join(' ')); }
+
+async function logOutcome(l, outcome) {
+  const at = new Date().toISOString();
+  const okLead = await save('leads', l.id, { ...clean(l), status: outcome, called: true, updatedAt: at }, false);
+  if (!okLead) return;
+  await save('calls', uid('c'), { lead: l.id, name: l.name, outcome, at }, false);
+  toast(l.name + ': ' + OUT[outcome][1]);
+  await load();
+}
+
+function renderCalls(cs) {
+  $('c-today').textContent = cs.today;
+  $('c-week').textContent = cs.week;
+  $('c-reach').textContent = cs.reachPct == null ? '—' : cs.reachPct + '%';
+  $('c-hot').textContent = cs.hot;
+  for (const k of ['todo', 'follow', 'retry', 'done', 'all']) $('f-' + k).textContent = cs.counts[k];
+  const b = $('calls-badge'); b.hidden = !cs.followCount; b.textContent = cs.followCount;
+  renderLeads();
+}
+
+function renderLeads() {
+  const el = $('leads'); el.replaceChildren();
+  const q = query.trim().toLowerCase();
+  let list = state.items.leads.filter((l) => q ? [l.name, l.trade, l.town, l.owner].join(' ').toLowerCase().includes(q) : (leadFilter === 'all' || bucket(l) === leadFilter));
+  if (siteFilter) list = list.filter((l) => siteGroup(l.site) === siteFilter);
+  const rank = { interested: 0, callback: 1, sent: 2, voicemail: 3, noanswer: 4, won: 5, no: 6 };
+  list.sort((a, b) => {
+    if (leadFilter === 'todo' && !q) return ((fitOf(b) ?? -1) - (fitOf(a) ?? -1)) || ((a.order || 0) - (b.order || 0));
+    if (leadFilter === 'follow' || leadFilter === 'retry') return ((rank[a.status] ?? 9) - (rank[b.status] ?? 9)) || ((daysSince(b.updatedAt) ?? 0) - (daysSince(a.updatedAt) ?? 0));
+    return ((fitOf(b) ?? -1) - (fitOf(a) ?? -1)) || String(a.name).localeCompare(String(b.name));
+  });
+  if (!list.length) { el.append(h('div', 'card empty', q ? 'No business matches “' + query.trim() + '”.' : 'Nothing here right now.')); $('more').hidden = true; return; }
+  for (const l of list.slice(0, showCount)) el.append(leadCard(l));
+  $('more').hidden = list.length <= showCount;
+  $('more').textContent = 'Show ' + Math.min(30, list.length - showCount) + ' more';
+}
+
+function leadCard(l) {
+  const card = h('article', 'card lead' + (openLeads.has(l.id) ? ' open' : ''));
+  const top = h('div', 'lead-top');
+  const fit = fitOf(l);
+  if (fit != null) { const f = h('div', 'fit ' + (fit >= 7 ? 'hi' : fit >= 5 ? 'mid' : 'lo')); f.append(h('b', null, String(fit)), h('span', null, 'FIT')); top.append(f); } else top.append(avatar(l.name));
+  const m = h('div', 'lead-m');
+  m.append(h('div', 'lead-n', l.name), h('div', 'lead-s', [l.trade, l.town].filter(Boolean).join(' · ')));
+  top.append(m);
+  const st = l.status || '';
+  if (st) { const o = OUT[st]; const p = h('span', 'pill ' + (o ? o[3] : 't-gray'), o ? o[1] : st); top.append(p); }
+  else top.append(h('span', 'pill t-gray', 'New'));
+  top.addEventListener('click', () => { openLeads.has(l.id) ? openLeads.delete(l.id) : openLeads.add(l.id); card.replaceWith(leadCard(l)); });
+  card.append(top);
+
+  const chips = h('div', 'lead-chips');
+  const sv = SITE[l.site || ''] || SITE[''];
+  const sc = h('span', 'chip ' + sv[1]); sc.append(icon('globe'), document.createTextNode(sv[0])); chips.append(sc);
+  if (l.first || l.owner) { const oc = h('span', 'chip t-gray'); oc.append(icon('users'), document.createTextNode(l.first || String(l.owner).split(/[ ,(]/)[0])); chips.append(oc); }
+  if (l.phone) { const pc = h('span', 'chip t-gray num', l.phone); chips.append(pc); }
+  const d = daysSince(l.updatedAt);
+  if (l.called && d != null) { const ac = h('span', 'chip ' + (FOLLOW.has(st) && d >= 3 ? 't-red' : 't-gray')); ac.append(icon('clock'), document.createTextNode(ago(d))); chips.append(ac); }
+  card.append(chips);
+
+  const acts = h('div', 'lead-acts');
+  const tel = telOf(l.phone);
+  if (tel) { const a = h('a', 'btn call'); a.href = 'tel:' + tel; a.append(icon('phone'), document.createTextNode('Call')); acts.append(a); }
+  const msg = textFor(l);
+  if (tel && msg) { const a = h('a', 'btn text'); a.href = 'sms:' + tel + '&body=' + encodeURIComponent(msg); a.append(icon('msg'), document.createTextNode('Text')); acts.append(a); }
+  const mp = h('a', 'btn icon'); mp.href = mapsUrl(l); mp.target = '_blank'; mp.rel = 'noopener'; mp.setAttribute('aria-label', 'Open ' + l.name + ' on the map'); mp.append(icon('pin')); acts.append(mp);
+  const tg = h('button', 'btn icon'); tg.type = 'button'; tg.setAttribute('aria-label', openLeads.has(l.id) ? 'Show less' : 'Show more'); tg.append(icon(openLeads.has(l.id) ? 'x' : 'down'));
+  tg.onclick = () => { openLeads.has(l.id) ? openLeads.delete(l.id) : openLeads.add(l.id); card.replaceWith(leadCard(l)); };
+  acts.append(tg);
+  card.append(acts);
+
+  if (openLeads.has(l.id)) {
+    const more = h('div', 'lead-more');
+    if (tipBody(l)) more.append(h('div', 'tip', tipBody(l)));
+    const sc2 = scriptFor(l);
+    if (sc2) { const say = h('div', 'say'); const hd = h('div', 'say-h'); hd.append(icon('sparkle'), document.createTextNode(sc2.head)); say.append(hd, h('p', null, sc2.text)); if (sc2.offer) say.append(h('p', 'offer', 'Offer: ' + sc2.offer)); more.append(say); }
+    const ob = h('div'); ob.append(h('span', 'lbl', 'How did the call go?'));
+    const outs = h('div', 'outs');
+    for (const [k, label, ic, tint] of OUTCOMES) { const b = h('button', 'out' + (st === k ? ' on ' + tint : '')); b.type = 'button'; b.append(icon(ic), document.createTextNode(label)); b.onclick = () => { b.disabled = true; logOutcome(l, k); }; outs.append(b); }
+    ob.append(outs); more.append(ob);
+    const nb = h('div'); nb.append(h('span', 'lbl', 'Notes'));
+    const ta = h('textarea', 'in'); ta.value = l.notes || ''; ta.placeholder = 'Who you talked to, when to call back…'; ta.style.width = '100%';
+    ta.onblur = () => { if ((l.notes || '') !== ta.value) save('leads', l.id, { ...clean(l), notes: ta.value.slice(0, 2000), updatedAt: new Date().toISOString() }).then(() => toast('Notes saved')); };
+    nb.append(ta); more.append(nb);
+    const row = h('div', 'form'); row.style.marginTop = '0';
+    const sel = h('select', 'in'); sel.setAttribute('aria-label', 'Website');
+    for (const [k, v] of Object.entries(SITE)) { const o = new Option(k ? v[0] : 'Website not checked', k); if ((l.site || '') === k) o.selected = true; sel.append(o); }
+    sel.onchange = () => save('leads', l.id, { ...clean(l), site: sel.value });
+    const toDeal = h('button', 'btn'); toDeal.type = 'button'; toDeal.append(icon('board'), document.createTextNode(state.items.deals.some((x) => x.id === l.id) ? 'In pipeline' : 'Add to pipeline'));
+    toDeal.disabled = state.items.deals.some((x) => x.id === l.id);
+    toDeal.onclick = async () => { toDeal.disabled = true; await save('deals', l.id, { name: l.name, trade: l.trade || '', area: l.town || '', stage: st === 'sent' ? 'Demo sent' : st === 'interested' ? 'Deciding' : 'Pitched', setup: PLAN.SETUP, monthly: PLAN.MONTHLY, lastTouch: dayKey(Date.now()), next: '', note: '' }); toast('Added to pipeline'); };
+    const del = h('button', 'btn ghost'); del.type = 'button'; del.append(icon('x'), document.createTextNode('Remove'));
+    del.onclick = () => { if (del.dataset.armed) remove('leads', l.id); else { del.dataset.armed = '1'; del.lastChild.textContent = 'Tap again to remove'; setTimeout(() => { delete del.dataset.armed; del.lastChild.textContent = 'Remove'; }, 2500); } };
+    row.append(sel, toDeal, del);
+    more.append(row);
+    card.append(more);
+  }
+  return card;
+}
+
+function renderHot(leads) {
+  const el = $('hot'); el.replaceChildren();
+  const list = leads.filter((l) => FOLLOW.has(l.status || '')).map((l) => ({ l, d: daysSince(l.updatedAt) ?? 99 }))
+    .sort((a, b) => ({ interested: 0, callback: 1, sent: 2 }[a.l.status] - { interested: 0, callback: 1, sent: 2 }[b.l.status]) || b.d - a.d).slice(0, 6);
+  if (!list.length) { el.append(h('li', 'empty', 'Nobody waiting on you. Nice.')); return; }
+  for (const { l, d } of list) {
     const li = h('li', 'row');
-    li.append(h('span', 'dot' + (r.days == null || r.days >= 5 ? ' on' : '')));
-    const m = h('div', 'row-m');
-    m.append(h('div', 'row-t', r.name), h('div', 'row-s', r.stage + (r.next ? ' · ' + r.next : '')));
-    const b = h('button', 'btn sm'); b.type = 'button'; b.append(icon('check'), document.createTextNode('Contacted'));
-    b.setAttribute('aria-label', 'Mark ' + r.name + ' as contacted today');
-    b.onclick = () => { const d = state.items.deals.find((x) => x.id === r.id); if (!d) return; b.disabled = true; save('deals', d.id, { ...clean(d), lastTouch: state.today }); };
-    li.append(m, h('span', 'age', r.days == null ? 'New' : r.days + 'd'), b);
+    li.append(avatar(l.name));
+    const m = h('div', 'row-m'); m.append(h('div', 'row-t', l.name));
+    const sub = h('div', 'row-s'); sub.textContent = OUT[l.status][1] + ' · ' + (d >= 99 ? 'no date' : ago(d)); m.append(sub);
+    li.append(m);
+    const tel = telOf(l.phone);
+    if (tel) { const a = h('a', 'btn sm icon call'); a.href = 'tel:' + tel; a.setAttribute('aria-label', 'Call ' + l.name); a.append(icon('phone')); li.append(a); const msg = textFor(l); if (msg) { const t = h('a', 'btn sm icon text'); t.href = 'sms:' + tel + '&body=' + encodeURIComponent(msg); t.setAttribute('aria-label', 'Text ' + l.name); t.append(icon('msg')); li.append(t); } }
     el.append(li);
   }
 }
 
+// ---------- home: calendar + tasks ----------
+function calKind(t) { const s = t.toLowerCase(); if (s.startsWith('optional')) return 'opt'; if (/exam|presentation/.test(s)) return 'exam'; if (/school|bio|class/.test(s)) return 'school'; if (/work/.test(s)) return 'work'; if (/gym/.test(s)) return 'gym'; return ''; }
 function renderCalendar(cal) {
   const el = $('calendar'); el.replaceChildren();
-  if (!cal.configured) { el.append(h('p', 'empty', 'Add your Google Calendar link in Cloudflare to show your week here.')); return; }
+  if (!cal.configured) { el.append(h('p', 'empty', 'Add your Google Calendar link in Cloudflare to see your week here.')); return; }
   if (cal.error) { el.append(h('p', 'empty', 'Couldn’t load your calendar: ' + cal.error)); return; }
   if (!cal.events.length) { el.append(h('p', 'empty', 'Nothing scheduled in the next 7 days.')); return; }
-  const todayK = state.today;
-  let lastDay = '';
-  for (const e of cal.events) {
-    const dayK = e.allDay ? e.start : new Date(e.start).toLocaleDateString('en-CA', { timeZone: TZ });
-    if (dayK !== lastDay) {
-      lastDay = dayK;
-      el.append(h('div', 'cal-d', dayK === todayK ? 'Today' : new Date(dayK + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' })));
-    }
-    const opt = e.title.startsWith('Optional · ');
-    const row = h('div', 'cal-e' + (opt ? ' opt' : ''));
+  const todayK = dayKey(Date.now());
+  let last = '';
+  for (const e of cal.events.slice(0, 40)) {
+    const k = e.allDay ? e.start : dayKey(e.start);
+    if (k !== last) { last = k; el.append(h('div', 'cal-d' + (k === todayK ? ' today' : ''), k === todayK ? 'Today' : new Date(k + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' }))); }
+    const kind = calKind(e.title);
+    const row = h('div', 'cal-e' + (kind ? ' ' + kind : ''));
     row.append(h('span', 'cal-t', e.allDay ? 'All day' : fmtTime(e.start)));
     const n = h('span', 'cal-n');
-    if (opt) n.append(h('b', null, 'Optional'), document.createTextNode(e.title.slice(11))); else n.textContent = e.title;
-    row.append(n);
-    el.append(row);
+    if (kind === 'opt') n.append(h('b', null, 'Optional'), document.createTextNode(e.title.replace(/^Optional\s*·\s*/, ''))); else n.textContent = e.title;
+    row.append(n); el.append(row);
   }
 }
-
 function renderTasks(tasks) {
   const el = $('tasks'); el.replaceChildren();
   const rows = [...tasks].sort((a, b) => ((a.done === true) - (b.done === true)) || ((Number(a.order) || 0) - (Number(b.order) || 0)));
+  const left = rows.filter((t) => t.done !== true).length;
+  $('tasks-left').textContent = left ? left + ' left' : 'All done';
   if (!rows.length) { el.append(h('p', 'empty', 'Nothing on the list.')); return; }
   for (const t of rows) {
     const done = t.done === true;
@@ -153,89 +345,87 @@ function renderTasks(tasks) {
     c.setAttribute('aria-label', (done ? 'Mark not done: ' : 'Mark done: ') + t.title);
     c.onclick = () => { row.classList.toggle('done'); c.disabled = true; save('tasks', t.id, { ...clean(t), done: !done }); };
     row.append(c, h('span', 'task-t', t.title));
-    if (t.area) row.append(h('span', 'tag', t.area));
+    if (t.area) row.append(h('span', 'tag ' + tintFor(t.area), t.area));
     if (done) { const d = h('button', 'del'); d.type = 'button'; d.setAttribute('aria-label', 'Remove ' + t.title); d.append(icon('x')); d.onclick = () => remove('tasks', t.id); row.append(d); }
     el.append(row);
   }
 }
 
+// ---------- pipeline ----------
 function moveBtn(label, deal, to, opts = {}) {
-  const b = h('button', 'btn sm' + (opts.primary ? ' pri' : '')); b.type = 'button';
+  const b = h('button', 'btn sm' + (opts.primary ? ' pri' : '') + (opts.icon ? ' icon' : '')); b.type = 'button';
   if (opts.left) b.append(icon('left'));
-  b.append(document.createTextNode(label));
+  if (label) b.append(document.createTextNode(label));
   if (opts.right) b.append(icon('right'));
   b.setAttribute('aria-label', 'Move ' + deal.name + ' to ' + to);
   b.onclick = async () => {
     b.disabled = true;
-    const ok = await save('deals', deal.id, { ...clean(deal), stage: to, lastTouch: state.today });
+    const ok = await save('deals', deal.id, { ...clean(deal), stage: to, lastTouch: dayKey(Date.now()) }, false);
     if (ok && to === 'Won' && !state.items.clients.some((c) => c.id === deal.id || String(c.name).toLowerCase() === String(deal.name).toLowerCase())) {
       const founding = state.summary.foundingLeft > 0;
-      await save('clients', deal.id, { name: deal.name, owner: '', area: deal.area || '', plan: 'Website + quote tool', monthly: Number(deal.monthly) || PLAN.MONTHLY, setup: founding ? PLAN.FOUND_PRICE : (Number(deal.setup) || PLAN.SETUP), founding, start: state.today, site: '', status: 'Active' });
+      await save('clients', deal.id, { name: deal.name, owner: '', area: deal.area || '', plan: 'Website + quote tool', monthly: Number(deal.monthly) || PLAN.MONTHLY, setup: founding ? PLAN.FOUND_PRICE : (Number(deal.setup) || PLAN.SETUP), founding, start: dayKey(Date.now()), site: '', status: 'Active' }, false);
+      toast(deal.name + ' is now a client');
     }
+    await load();
   };
   return b;
 }
-
 function renderPipeline(deals) {
   const st = $('stages'); st.replaceChildren();
-  for (const s of STAGES) { const sp = h('span', null, s); sp.append(h('b', null, String(deals.filter((d) => d.stage === s).length))); st.append(sp); }
+  for (const s of STAGES) { const c = h('span', 'seg mini'); const d = h('span', 'dot'); d.style.background = STAGE_COLOR[s]; c.append(d, document.createTextNode(s), h('b', null, String(deals.filter((x) => x.stage === s).length))); st.append(c); }
   const el = $('board'); el.replaceChildren();
   STAGES.forEach((s, si) => {
     const col = h('div', 'col');
     const list = deals.filter((d) => d.stage === s);
-    const hd = h('div', 'col-h'); hd.append(h('span', null, s), h('b', null, String(list.length))); col.append(hd);
-    if (!list.length) col.append(h('div', 'empty', 'None'));
+    const hd = h('div', 'col-h'); const lab = h('span'); const dot = h('span', 'dot'); dot.style.background = STAGE_COLOR[s]; lab.append(dot, document.createTextNode(s)); hd.append(lab, h('span', 'subtle', String(list.length))); col.append(hd);
+    if (!list.length) col.append(h('div', 'empty', s === 'Won' ? 'Your next win lands here' : 'Nothing here'));
     for (const d of list) {
       const card = h('div', 'deal');
-      card.append(h('div', 'deal-n', d.name));
+      const tp = h('div', 'deal-top'); tp.append(avatar(d.name)); const nm = h('div'); nm.append(h('div', 'deal-n', d.name));
       const sv = Number(d.setup) || 0, mo = Number(d.monthly) || 0;
-      card.append(h('div', 'deal-m', [d.trade, mo || sv ? money(sv) + ' + ' + money(mo) + '/mo' : 'Referral partner'].filter(Boolean).join(' · ')));
+      nm.append(h('div', 'deal-m', [d.trade, mo || sv ? money(sv) + ' + ' + money(mo) + '/mo' : 'Referral partner'].filter(Boolean).join(' · ')));
+      tp.append(nm); card.append(tp);
       if (d.next) card.append(h('div', 'deal-x', d.next));
       const a = h('div', 'deal-a');
-      if (si > 0) a.append(moveBtn('Back', d, STAGES[si - 1], { left: true }));
+      if (si > 0) a.append(moveBtn('', d, STAGES[si - 1], { left: true, icon: true }));
       if (si === 3) a.append(moveBtn('Won', d, 'Won', { primary: true }));
       else if (si < STAGES.length - 1) a.append(moveBtn('Next', d, STAGES[si + 1], { right: true }));
       if (s !== 'Won') a.append(moveBtn('Lost', d, 'Lost'));
-      card.append(a);
-      col.append(card);
+      card.append(a); col.append(card);
     }
     el.append(col);
   });
 }
-
 function renderClients(clients, payments) {
   const el = $('client-list'); el.replaceChildren();
-  if (!clients.length) { el.append(h('div', 'card empty', 'No clients yet. Mark a deal Won and it appears here.')); return; }
+  if (!clients.length) { el.append(h('div', 'card empty', 'No clients yet. Mark a deal Won and it shows up here.')); return; }
   const key = (s) => String(s || '').trim().toLowerCase();
-  const todayMs = Date.parse(state.today + 'T00:00:00Z');
   for (const c of clients) {
     const paid = payments.filter((p) => key(p.client) === key(c.name)).reduce((a, p) => a + (Number(p.amount) || 0), 0);
-    const days = c.start ? Math.max(0, Math.round((todayMs - Date.parse(c.start + 'T00:00:00Z')) / 864e5)) : null;
+    const days = c.start ? daysSince(c.start + 'T12:00:00') : null;
     const card = h('div', 'card');
-    const top = h('div', 'cl-top');
-    top.append(h('div', 'cl-n', c.name), h('span', 'label', [c.status || 'Active', c.founding === true ? 'Founding' : ''].filter(Boolean).join(' · ')));
+    const top = h('div', 'row'); top.style.padding = '0'; top.append(avatar(c.name));
+    const m = h('div', 'row-m'); m.append(h('div', 'row-t', c.name), h('div', 'row-s', [c.owner, c.area].filter(Boolean).join(' · ')));
+    top.append(m);
+    if (c.founding === true) top.append(h('span', 'pill t-y', 'Founding'));
+    top.append(h('span', 'pill t-green', c.status || 'Active'));
     card.append(top);
-    const sub = [c.owner, c.area].filter(Boolean).join(' · ');
-    if (sub) card.append(h('div', 'note', sub));
     const kv = h('div', 'kv');
-    for (const [l, v] of [['Monthly', money(c.monthly)], ['Paid so far', money(paid)], ['Client for', days == null ? '—' : days + (days === 1 ? ' day' : ' days')]]) { const d = h('div'); d.append(h('span', null, l), h('b', null, v)); kv.append(d); }
+    for (const [l, v] of [['Monthly', money(c.monthly)], ['Paid so far', money(paid)], ['Client for', days == null ? '—' : days + (days === 1 ? ' day' : ' days')]]) { const d = h('div'); d.append(h('span', null, l), h('b', 'num', v)); kv.append(d); }
     card.append(kv);
     const f = h('div', 'foot-row'); f.append(h('span', null, c.plan || ''));
     const site = String(c.site || '');
     if (site.startsWith('https://') || site.startsWith('http://')) { const a = h('a', 'link'); a.href = site; a.target = '_blank'; a.rel = 'noopener'; a.append(document.createTextNode(site.replace(/^https?:\/\/(www\.)?/, '')), icon('arrow')); f.append(a); }
-    card.append(f);
-    el.append(card);
+    card.append(f); el.append(card);
   }
 }
-
 function renderDomains(list) {
   const el = $('domains'); el.replaceChildren();
   if (!list.length) { el.append(h('p', 'empty', 'No domains tracked yet.')); return; }
-  const todayMs = Date.parse(state.today + 'T00:00:00Z');
-  const rows = list.map((r) => ({ ...r, days: Math.round((Date.parse(r.renews + 'T00:00:00Z') - todayMs) / 864e5) })).sort((a, b) => a.days - b.days);
+  const rows = list.map((r) => ({ ...r, days: Math.round((Date.parse(r.renews + 'T12:00:00Z') - Date.now()) / 864e5) })).sort((a, b) => a.days - b.days);
   for (const r of rows) {
     const row = h('div', 'ren');
-    const top = h('div', 'ren-top'); top.append(h('b', null, r.name), h('span', null, isNaN(r.days) ? '—' : r.days + ' days'));
+    const top = h('div', 'ren-top'); top.append(h('span', null, r.name), h('span', 'num', isNaN(r.days) ? '—' : r.days + ' days'));
     row.append(top, h('div', 'note', (r.what || '') + (r.renews ? ' · renews ' + new Date(r.renews + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '')));
     const bar = h('div', 'bar'); const i = h('i', r.days <= 30 ? 'y' : ''); bar.append(i); row.append(bar);
     el.append(row);
@@ -243,6 +433,7 @@ function renderDomains(list) {
   }
 }
 
+// ---------- money ----------
 function renderLedger(payments) {
   const el = $('ledger'); el.replaceChildren();
   const rows = [...payments].sort((a, b) => String(b.month).localeCompare(String(a.month)));
@@ -250,27 +441,24 @@ function renderLedger(payments) {
   for (const p of rows) {
     const tr = h('tr');
     const d = h('button', 'del'); d.type = 'button'; d.setAttribute('aria-label', 'Delete payment'); d.append(icon('x'));
-    d.onclick = () => { if (d.dataset.armed) remove('payments', p.id); else { d.dataset.armed = '1'; d.style.color = '#FFC933'; setTimeout(() => { delete d.dataset.armed; d.style.color = ''; }, 2500); } };
+    d.onclick = () => { if (d.dataset.armed) remove('payments', p.id); else { d.dataset.armed = '1'; d.style.color = 'var(--red)'; toast('Tap again to delete'); setTimeout(() => { delete d.dataset.armed; d.style.color = ''; }, 2500); } };
     const tdDel = h('td'); tdDel.append(d);
-    tr.append(h('td', null, p.month ? monthLabel(p.month, true) : '—'), h('td', null, p.client || ''), h('td', null, p.kind || ''), h('td', 'n', money(p.amount)), tdDel);
+    tr.append(h('td', null, p.month ? monthLabel(p.month, true) : '—'), h('td', null, p.client || ''), h('td', null, p.kind || ''), h('td', 'n num', money(p.amount)), tdDel);
     el.append(tr);
   }
 }
-
 function renderStripe(info, s) {
-  const st = $('stripe-status'); st.replaceChildren();
-  const dot = h('span', 'dot' + (info.configured && !info.error ? ' on' : ''));
-  st.append(dot, document.createTextNode(!info.configured ? 'Not set up' : info.error ? 'Error' : 'Live'));
-  if (info.error) showBanner('Stripe: ' + info.error);
+  const st = $('stripe-status');
   const ok = info.configured && !info.error;
+  st.className = 'chip ' + (ok ? 't-green' : info.configured ? 't-red' : 't-gray');
+  st.textContent = !info.configured ? 'Not set up' : info.error ? 'Error' : 'Live';
+  if (info.error) banner('Stripe: ' + info.error);
   $('s-mrr').textContent = ok ? money(s.mrr) : '—';
   $('s-active').textContent = ok ? s.activeSubs : '—';
   $('s-payments').textContent = ok ? s.payments : '—';
   $('s-failed').textContent = ok ? s.failed30 : '—';
   $('s-pastdue').textContent = ok ? s.pastDue : '—';
 }
-
-// ---------- growth projection ----------
 function project(m0, rate) { const out = []; let m = m0; for (let t = 0; t <= 48; t++) { out.push(m); m = m * (1 - PLAN.CHURN) + rate * PLAN.MONTHLY; } return out; }
 function renderSim() {
   if (!state) return;
@@ -284,21 +472,24 @@ function renderSim() {
   const maxY = Math.ceil(Math.max(PLAN.GOAL * 1.2, Math.max(...pts) * 1.1) / 500) * 500;
   const x = (i) => M.l + (W - M.l - M.r) * i / 12, y = (v) => H - M.b - (H - M.t - M.b) * v / maxY;
   const svg = svgEl('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}` });
+  const defs = svgEl('defs', {}); const g = svgEl('linearGradient', { id: 'simg', x1: 0, y1: 0, x2: 0, y2: 1 });
+  g.append(svgEl('stop', { offset: 0, 'stop-color': '#FFC933', 'stop-opacity': '.3' }), svgEl('stop', { offset: 1, 'stop-color': '#FFC933', 'stop-opacity': '0' })); defs.append(g); svg.append(defs);
   for (let v = 0; v <= maxY; v += maxY / 4) {
-    svg.append(svgEl('line', { x1: M.l, x2: W - M.r, y1: Math.round(y(v)) + 0.5, y2: Math.round(y(v)) + 0.5, stroke: '#1F2B40' }));
-    const t = svgEl('text', { x: M.l - 8, y: y(v) + 4, 'text-anchor': 'end', fill: '#7D879A', 'font-size': 11 }); t.textContent = money(v); svg.append(t);
+    svg.append(svgEl('line', { x1: M.l, x2: W - M.r, y1: Math.round(y(v)) + 0.5, y2: Math.round(y(v)) + 0.5, stroke: 'rgba(255,255,255,.06)' }));
+    const t = svgEl('text', { x: M.l - 8, y: y(v) + 4, 'text-anchor': 'end', fill: '#7D889C', 'font-size': 11 }); t.textContent = money(v); svg.append(t);
   }
   const now = new Date();
   const lab = (i) => new Date(now.getFullYear(), now.getMonth() + i, 15).toLocaleDateString('en-US', { month: 'short' });
-  for (let i = 0; i <= 12; i += W < 420 ? 3 : 2) { const t = svgEl('text', { x: x(i), y: H - 4, 'text-anchor': i === 0 ? 'start' : i === 12 ? 'end' : 'middle', fill: '#7D879A', 'font-size': 11 }); t.textContent = i === 0 ? 'Now' : lab(i); svg.append(t); }
-  svg.append(svgEl('line', { x1: M.l, x2: W - M.r, y1: y(PLAN.GOAL), y2: y(PLAN.GOAL), stroke: '#5A6A88', 'stroke-dasharray': '3 4' }));
-  const gl = svgEl('text', { x: W - M.r, y: y(PLAN.GOAL) - 6, 'text-anchor': 'end', fill: '#B4BCCB', 'font-size': 11 }); gl.textContent = 'Goal ' + money(PLAN.GOAL); svg.append(gl);
+  for (let i = 0; i <= 12; i += W < 420 ? 3 : 2) { const t = svgEl('text', { x: x(i), y: H - 4, 'text-anchor': i === 0 ? 'start' : i === 12 ? 'end' : 'middle', fill: '#7D889C', 'font-size': 11 }); t.textContent = i === 0 ? 'Now' : lab(i); svg.append(t); }
+  svg.append(svgEl('line', { x1: M.l, x2: W - M.r, y1: y(PLAN.GOAL), y2: y(PLAN.GOAL), stroke: '#3DD68C', 'stroke-dasharray': '4 5', opacity: '.7' }));
+  const gl = svgEl('text', { x: W - M.r, y: y(PLAN.GOAL) - 6, 'text-anchor': 'end', fill: '#3DD68C', 'font-size': 11, 'font-weight': 650 }); gl.textContent = 'Goal ' + money(PLAN.GOAL); svg.append(gl);
   const line = pts.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
-  svg.append(svgEl('path', { d: `${line}L${x(12)},${H - M.b}L${x(0)},${H - M.b}Z`, fill: 'rgba(255,201,51,.07)' }));
-  svg.append(svgEl('path', { d: line, fill: 'none', stroke: '#FFC933', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
-  const dot = svgEl('circle', { r: 4, fill: '#FFC933', stroke: '#111A2B', 'stroke-width': 2, opacity: 0 }); svg.append(dot);
-  const tip = h('div', 'tip');
-  const hit2 = svgEl('rect', { x: M.l, y: 0, width: Math.max(0, W - M.l - M.r), height: H, fill: 'transparent' });
+  svg.append(svgEl('path', { d: `${line}L${x(12)},${H - M.b}L${x(0)},${H - M.b}Z`, fill: 'url(#simg)' }));
+  svg.append(svgEl('path', { d: line, fill: 'none', stroke: '#FFC933', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }));
+  if (hit > 0 && hit <= 12) svg.append(svgEl('circle', { cx: x(hit), cy: y(all[hit]), r: 5, fill: '#3DD68C', stroke: '#111A2B', 'stroke-width': 2 }));
+  const dot = svgEl('circle', { r: 4.5, fill: '#FFC933', stroke: '#111A2B', 'stroke-width': 2, opacity: 0 }); svg.append(dot);
+  const tip = h('div', 'tip-pop');
+  const hitArea = svgEl('rect', { x: M.l, y: 0, width: Math.max(0, W - M.l - M.r), height: H, fill: 'transparent' });
   const show = (ev) => {
     const b = svg.getBoundingClientRect();
     const i = Math.max(0, Math.min(12, Math.round((ev.clientX - b.left - M.l) / (W - M.l - M.r) * 12)));
@@ -306,14 +497,14 @@ function renderSim() {
     tip.textContent = (i === 0 ? 'Now' : lab(i)) + ': ' + money(pts[i]) + '/mo';
     tip.style.left = Math.max(60, Math.min(W - 60, x(i))) + 'px'; tip.style.top = y(pts[i]) + 'px'; tip.style.opacity = 1;
   };
-  hit2.addEventListener('pointermove', show); hit2.addEventListener('pointerdown', show);
-  hit2.addEventListener('pointerleave', () => { dot.setAttribute('opacity', 0); tip.style.opacity = 0; });
-  svg.append(hit2);
+  hitArea.addEventListener('pointermove', show); hitArea.addEventListener('pointerdown', show);
+  hitArea.addEventListener('pointerleave', () => { dot.setAttribute('opacity', 0); tip.style.opacity = 0; });
+  svg.append(hitArea);
   el.append(svg, tip);
 }
 
 // ---------- forms and controls ----------
-const thisMonth = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ }).slice(0, 7);
+const thisMonth = () => dayKey(Date.now()).slice(0, 7);
 function setMonth() { $('pay-form').elements.month.value = thisMonth(); }
 function onSubmit(id, fn) {
   $(id).addEventListener('submit', async (e) => {
@@ -322,30 +513,43 @@ function onSubmit(id, fn) {
     try { await fn(e.target); } finally { btn.disabled = false; }
   });
 }
+const slug = (s) => String(s).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || uid('l');
 onSubmit('task-form', async (f) => {
   const v = f.elements.todo.value.trim(); if (!v) return;
   if (await save('tasks', uid('t'), { title: v.slice(0, 120), area: '', done: false, order: 100 + state.items.tasks.length })) f.reset();
 });
+onSubmit('lead-form', async (f) => {
+  const v = f.elements.name.value.trim(); if (!v) return;
+  let id = slug(v); if (state.items.leads.some((l) => l.id === id)) id = id.slice(0, 32) + '-' + Date.now().toString(36).slice(-5);
+  const data = { name: v.slice(0, 90), trade: f.elements.trade.value.trim(), town: f.elements.town.value.trim(), phone: f.elements.phone.value.trim(), owner: f.elements.owner.value.trim(), first: f.elements.owner.value.trim().split(' ')[0] || '', site: f.elements.site.value, status: '', called: false, notes: '', tip: '', order: 400 };
+  if (await save('leads', id, data)) { f.reset(); f.hidden = true; toast('Added ' + v); }
+});
 onSubmit('deal-form', async (f) => {
   const v = f.elements.biz.value.trim(); if (!v) return;
-  if (await save('deals', uid('d'), { name: v.slice(0, 80), trade: f.elements.trade.value.trim().slice(0, 60), area: '', stage: f.elements.stage.value, setup: PLAN.SETUP, monthly: PLAN.MONTHLY, lastTouch: state.today, next: f.elements.step.value.trim().slice(0, 140), note: '' })) { f.reset(); f.closest('details').open = false; }
+  if (await save('deals', uid('d'), { name: v.slice(0, 80), trade: f.elements.trade.value.trim().slice(0, 60), area: '', stage: f.elements.stage.value, setup: PLAN.SETUP, monthly: PLAN.MONTHLY, lastTouch: dayKey(Date.now()), next: f.elements.step.value.trim().slice(0, 140), note: '' })) { f.reset(); f.hidden = true; document.querySelector('#view-pipeline details').open = false; }
 });
 onSubmit('pay-form', async (f) => {
   const amt = Number(f.elements.amount.value), m = f.elements.month.value, c = f.elements.client.value.trim();
   if (!c || !(amt > 0) || !m) return;
-  if (await save('payments', uid('p'), { client: c.slice(0, 80), amount: Math.round(amt * 100) / 100, kind: f.elements.kind.value, month: m })) { f.reset(); setMonth(); f.closest('details').open = false; }
+  if (await save('payments', uid('p'), { client: c.slice(0, 80), amount: Math.round(amt * 100) / 100, kind: f.elements.kind.value, month: m })) { f.reset(); setMonth(); f.closest('details').open = false; toast('Payment saved'); }
 });
+document.querySelector('#view-pipeline details').addEventListener('toggle', (e) => { $('deal-form').hidden = !e.target.open; });
+$('add-lead-btn').addEventListener('click', () => { const f = $('lead-form'); f.hidden = !f.hidden; if (!f.hidden) f.elements.name.focus(); });
+$('lead-filters').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; leadFilter = b.dataset.f; showCount = 30; document.querySelectorAll('#lead-filters .seg').forEach((x) => x.classList.toggle('on', x === b)); renderLeads(); });
+$('site-filters').addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (!b) return; siteFilter = b.dataset.w; showCount = 30; document.querySelectorAll('#site-filters .seg').forEach((x) => x.classList.toggle('on', x === b)); renderLeads(); });
+$('q').addEventListener('input', (e) => { query = e.target.value; showCount = 30; renderLeads(); });
+$('more').addEventListener('click', () => { showCount += 30; renderLeads(); });
 $('rate').addEventListener('input', (e) => { simRate = Number(e.target.value) || 1; renderSim(); });
 $('refresh').addEventListener('click', load);
 $('logout').addEventListener('click', async () => { await fetch('/api/logout', { method: 'POST' }); location.href = '/login'; });
-
-const navBtns = [...document.querySelectorAll('.nav button')];
-navBtns.forEach((b) => b.addEventListener('click', () => document.getElementById(b.dataset.go).scrollIntoView({ behavior: 'smooth', block: 'start' })));
-const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) navBtns.forEach((b) => b.classList.toggle('on', b.dataset.go === e.target.id)); }, { rootMargin: '-45% 0px -50% 0px' });
-document.querySelectorAll('main .sec').forEach((s) => io.observe(s));
-
+document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => {
+  if (b.dataset.filter) { leadFilter = b.dataset.filter; document.querySelectorAll('#lead-filters .seg').forEach((x) => x.classList.toggle('on', x.dataset.f === leadFilter)); if (state) renderLeads(); }
+  setTab(b.dataset.goto);
+}));
 let lastW = window.innerWidth;
-window.addEventListener('resize', () => { if (state && Math.abs(window.innerWidth - lastW) > 20) { lastW = window.innerWidth; drawMonths(state.summary.months); renderSim(); } });
+window.addEventListener('resize', () => { if (state && Math.abs(window.innerWidth - lastW) > 20) { lastW = window.innerWidth; drawMonths(state.summary.months); if (tab === 'money') renderSim(); } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(); });
+setTab((location.hash || '#home').slice(1), false);
 setMonth();
 load();
