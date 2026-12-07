@@ -148,6 +148,46 @@ section{padding:100px 0}
 .done p{font-size:.85rem;color:#66748B}
 .again{background:none;border:0;color:#0B1B33;font-weight:600;text-decoration:underline;cursor:pointer;margin-top:6px}
 
+
+/* hero demo: missed call -> automatic text -> booked job */
+.mc{position:relative;height:100%;font-family:var(--f)}
+.mc-call{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:92px 22px 46px;color:#fff;
+  background:radial-gradient(120% 70% at 50% 0%,#2A3D5E 0%,#0E1B2E 60%,#070D18 100%);transition:opacity .45s ease,transform .45s ease}
+.mc-call.out{opacity:0;transform:scale(1.04);pointer-events:none}
+.mc-who{text-align:center;display:flex;flex-direction:column;gap:6px}
+.mc-who small{font-size:.8rem;color:#9DB4E6;font-weight:500}
+.mc-who b{font-family:var(--disp);font-size:1.75rem;letter-spacing:-.02em;font-weight:700}
+.mc-who span{font-size:.85rem;color:#C7D0DE}
+.mc-btns{display:flex;justify-content:space-between;padding:0 10px}
+.mc-dec,.mc-acc{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:.78rem;font-weight:500;color:#fff;background:none;border:0;padding:0}
+.mc-dec svg,.mc-acc svg{box-sizing:content-box;padding:17px;border-radius:50%}
+.mc-dec{cursor:pointer}
+.mc-dec svg{background:#FF3B30;box-shadow:0 0 0 0 rgba(255,59,48,.55);animation:ring 1.6s ease-out infinite;transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+.mc-dec:hover svg{transform:scale(1.08)}
+.mc-dec:active svg{transform:scale(.94)}
+.mc-acc{opacity:.45}.mc-acc svg{background:#34C759}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(255,59,48,.55)}100%{box-shadow:0 0 0 22px rgba(255,59,48,0)}}
+.mc-msgs{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff;animation:pin .4s ease}
+.mc-head{padding:50px 16px 12px;display:flex;flex-direction:column;align-items:center;gap:3px;border-bottom:1px solid #EEF1F6;background:#F8F9FB}
+.mc-av{width:42px;height:42px;border-radius:50%;background:linear-gradient(160deg,#A4ADBD,#7C8698);color:#fff;display:grid;place-items:center;font-weight:600;font-size:.9rem}
+.mc-head b{font-size:.86rem;color:#0B1B33;font-weight:600}.mc-head small{font-size:.68rem;color:#66748B}
+.mc-feed{flex:1;display:flex;flex-direction:column;gap:7px;padding:14px 12px;overflow:hidden}
+.mc-sys{align-self:center;font-size:.68rem;color:#66748B;font-weight:500;display:flex;align-items:center;gap:6px;margin:2px 0 4px}
+.mc-sys i{width:7px;height:7px;border-radius:50%;background:#FF3B30}
+.bub{max-width:82%;padding:9px 12px;border-radius:18px;font-size:.8rem;line-height:1.38;animation:bin .35s cubic-bezier(.2,.9,.3,1.2) both}
+.bub.me{align-self:flex-end;background:#0E1B2E;color:#fff;border-bottom-right-radius:6px}
+.bub.them{align-self:flex-start;background:#ECEFF4;color:#0B1B33;border-bottom-left-radius:6px}
+.bub.typing{display:flex;gap:4px;padding:12px 14px}
+.bub.typing i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.4;animation:dot 1s infinite}
+.bub.typing i:nth-child(2){animation-delay:.15s}.bub.typing i:nth-child(3){animation-delay:.3s}
+.bub .lnk{display:block;margin-top:7px;padding:8px 10px;border-radius:11px;background:rgba(255,255,255,.12);font-size:.72rem}
+.bub .lnk b{display:block;font-size:.76rem}
+.mc-auto{align-self:flex-end;font-size:.62rem;color:#66748B;margin:-3px 4px 0;animation:bin .35s ease both}
+.mc-again{align-self:center;margin:0 0 18px}
+@keyframes bin{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes dot{50%{opacity:1;transform:translateY(-2px)}}
+.try{transition:opacity .3s}.try.gone{opacity:0}
+
 /* trades strip */
 .trades{border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;padding:18px 0}
 .trk{display:flex;width:max-content;animation:mq 40s linear infinite}
@@ -512,46 +552,26 @@ html.intro .pi{display:flex;flex-direction:column;align-items:center;justify-con
     </div>
 
     <div class="hstage">
-      <span class="try">Try it, it works ↓</span>
+      <span class="try" id="try">Busy on a job? Tap decline ↓</span>
       <div class="phone"><i class="pwr"></i>
-        <div class="scr"><div class="sb lt"><span>9:41</span><span class="sbi"><svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg><svg width="15" height="11" viewBox="0 0 15 11"><path d="M7.5 2.2c2.2 0 4.2.9 5.7 2.3l1.1-1.1A9.6 9.6 0 0 0 7.5.6 9.6 9.6 0 0 0 .7 3.4l1.1 1.1a8 8 0 0 1 5.7-2.3zm0 3.2c1.3 0 2.5.5 3.4 1.3l1.1-1.1a6.4 6.4 0 0 0-9 0l1.1 1.1c.9-.8 2.1-1.3 3.4-1.3zm0 3.2c.5 0 .9.2 1.2.5L7.5 10.3 6.3 9.1c.3-.3.7-.5 1.2-.5z"/></svg><svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3.2" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="16" height="8" rx="2"/><rect x="22.6" y="4" width="1.6" height="4" rx=".8" opacity=".5"/></svg></span></div>
-          <div class="app" id="app" aria-label="Example quote tool for a garage door company">
-            <div class="app-top"><small>Book online</small><b>Ridgeview Garage Doors</b></div>
-            <div class="bar"><i id="bar"></i></div>
-
-            <div class="pane on" data-p="svc"><p class="q">What do you need?</p>
-              <button class="o" data-svc="install"><span><b>New garage door</b><small>Installed</small></span></button>
-              <button class="o" data-svc="spring"><span><b>Broken spring</b><small>Replaced</small></span></button>
-              <button class="o" data-svc="opener"><span><b>New opener</b><small>Installed</small></span></button>
-              <button class="o" data-svc="unsure"><span><b>Not sure what’s wrong</b><small>Book a repair visit</small></span></button>
+        <div class="scr"><div class="sb lt" id="hsb"><span>9:41</span><span class="sbi"><svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg><svg width="15" height="11" viewBox="0 0 15 11"><path d="M7.5 2.2c2.2 0 4.2.9 5.7 2.3l1.1-1.1A9.6 9.6 0 0 0 7.5.6 9.6 9.6 0 0 0 .7 3.4l1.1 1.1a8 8 0 0 1 5.7-2.3zm0 3.2c1.3 0 2.5.5 3.4 1.3l1.1-1.1a6.4 6.4 0 0 0-9 0l1.1 1.1c.9-.8 2.1-1.3 3.4-1.3zm0 3.2c.5 0 .9.2 1.2.5L7.5 10.3 6.3 9.1c.3-.3.7-.5 1.2-.5z"/></svg><svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3.2" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="16" height="8" rx="2"/><rect x="22.6" y="4" width="1.6" height="4" rx=".8" opacity=".5"/></svg></span></div>
+          <div class="mc" id="mc" aria-label="Example: a missed call turns into a booked job by text">
+            <div class="mc-call" id="mcCall">
+              <div class="mc-who"><small>Incoming call</small><b>(865) 555-0142</b><span>Knoxville, TN</span></div>
+              <div class="mc-btns">
+                <button class="mc-dec" id="mcDec" type="button" aria-label="Decline the call"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9c-3.2 0-6.2.9-8.6 2.6-.6.4-.8 1.2-.5 1.9l1 2c.3.6 1 .9 1.6.7l2.7-.9c.6-.2 1-.8.9-1.4l-.2-1.6c1.9-.6 4.3-.6 6.2 0l-.2 1.6c-.1.6.3 1.2.9 1.4l2.7.9c.6.2 1.3-.1 1.6-.7l1-2c.3-.7.1-1.5-.5-1.9C18.2 9.9 15.2 9 12 9z" fill="#fff"/></svg><span>Decline</span></button>
+                <span class="mc-acc" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z" fill="#fff"/></svg><span>Accept</span></span>
+              </div>
             </div>
-            <div class="pane" data-p="size"><p class="q">What size is your door?</p>
-              <button class="o" data-size="single"><span><b>Single door</b><small>About 8 × 7 ft, fits one car</small></span></button>
-              <button class="o" data-size="double"><span><b>Double door</b><small>About 16 × 7 ft, fits two cars</small></span></button>
-            </div>
-            <div class="pane" data-p="extras"><p class="q">Any add-ons?</p>
-              <label class="chk"><input type="checkbox" id="xi"><span>Insulated door</span><span id="xiP">+$300</span></label>
-              <label class="chk"><input type="checkbox" id="xo"><span>Belt-drive opener</span><span>+$395</span></label>
-              <button class="go" data-next="price">See my price</button>
-            </div>
-            <div class="pane" data-p="price"><p class="q">Here’s your price</p>
-              <div class="pr"><small id="pLbl">Double door · installed</small><span class="tag" id="pTag">$1,650</span><small>Example pricing</small></div>
-              <button class="go" data-next="time">Pick a time</button>
-            </div>
-            <div class="pane" data-p="time"><p class="q">When works for you?</p>
-              <div class="slots"><button class="sl">Thu 9am</button><button class="sl">Thu 1pm</button><button class="sl">Fri 10am</button><button class="sl">Fri 2pm</button><button class="sl">Mon 8am</button><button class="sl">Mon 11am</button></div>
-            </div>
-            <div class="pane done" data-p="done">
-              <span class="ring"><svg width="34" height="34" aria-hidden="true"><use href="#tk"/></svg></span>
-              <p class="q" style="margin:8px 0 0">You’re booked!</p>
-              <p id="dLine"></p>
-              <p>Demo only. Nothing is sent.</p>
-              <button class="again" id="again">Try another job</button>
+            <div class="mc-msgs" id="mcMsgs" hidden>
+              <div class="mc-head"><span class="mc-av">JP</span><b>Jordan P.</b><small>(865) 555-0142</small></div>
+              <div class="mc-feed" id="mcFeed" aria-live="polite"></div>
+              <button class="again mc-again" id="mcAgain" type="button" hidden>Watch it again</button>
             </div>
           </div>
         </div>
       </div>
-      <div class="notif" id="notif" aria-live="polite"><span class="ap"><svg width="22" height="22" aria-hidden="true"><use href="#mark"/></svg></span><div><small>PriceWink · now</small><b id="nTxt">New booking · $1,650</b><small id="nSub">Thu 9am · Double door</small></div></div>
+      <div class="notif" id="notif" aria-live="polite"><span class="ap"><svg width="22" height="22" aria-hidden="true"><use href="#mark"/></svg></span><div><small>PriceWink · now</small><b id="nTxt">New job booked</b><small id="nSub">Thu 9am · Spring repair · from a missed call</small></div></div>
     </div>
   </div>
 </section>
@@ -604,7 +624,7 @@ html.intro .pi{display:flex;flex-direction:column;align-items:center;justify-con
 <!-- ================= GET SEEN ================= -->
 <section id="grow">
   <div class="wrap">
-    <div class="head rv"><span class="eyebrow">More jobs</span><h2>Get found. Get picked. <em class="s">Get the job.</em></h2><p class="lead grow-lead">Good work only pays off if people can find you. We help at every step, from the first search to the new job on your phone.</p></div>
+    <div class="head rv"><span class="eyebrow">More jobs</span><h2>More calls. <em class="s">More jobs.</em></h2><p class="lead grow-lead">Good work only pays off if people can find you. We help at every step, from the first search to the new job on your phone.</p></div>
     <ol class="three">
       <li class="rv"><div class="mini"><div class="m-search" aria-hidden="true"><div class="m-bar"><svg width="14" height="14" viewBox="0 0 20 20"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M14 14l4 4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>garage door repair near me</div><div class="m-res"><small>ridgeviewdoors.com</small><b>Ridgeview Garage Doors</b><span>Springs, openers and new doors. Get a price online.</span></div></div></div><h3>Get found</h3><p>Your site is built for local search and linked to your Google profile and Facebook, so people nearby can find you.</p></li>
       <li class="rv"><div class="mini"><div class="m-pick" aria-hidden="true"><b>Garage doors done right.</b><span class="a">Book online</span><span class="c">Call now</span></div></div><h3>Get picked</h3><p>A sharp, phone-friendly site with your reviews, tap-to-call and online booking gives people a reason to choose you.</p></li>
@@ -885,31 +905,32 @@ html.intro .pi{display:flex;flex-direction:column;align-items:center;justify-con
     const ib=$('#inbox'); const io2=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ ib.classList.add('seen'); io2.disconnect(); } }),{threshold:.3}); io2.observe(ib);
   } else { $$('.rv').forEach(el=>el.classList.add('in')); $('#inbox').classList.add('seen'); }
 
-  // ---------- hero demo ----------
-  const PRICES={single:1050,double:1650,insul:{single:200,double:300},opener:395,spring:295,newOpener:425,visit:129};
-  const S={svc:null,size:'double'}; const order={install:['svc','size','extras','price','time','done'],spring:['svc','price','time','done'],opener:['svc','price','time','done'],unsure:['svc','price','time','done']};
-  let cur='svc', total=0, label='';
-  function show(p){ cur=p; $$('#app .pane').forEach(x=>x.classList.toggle('on',x.dataset.p===p)); const seq=order[S.svc]||order.install; $('#bar').style.width=((seq.indexOf(p)+1)/seq.length*100)+'%'; }
-  function calc(){
-    if(S.svc==='install'){ total=PRICES[S.size]+($('#xi').checked?PRICES.insul[S.size]:0)+($('#xo').checked?PRICES.opener:0);
-      label=(S.size==='double'?'Double':'Single')+' door'+($('#xi').checked?', insulated':'')+($('#xo').checked?' + opener':''); }
-    if(S.svc==='spring'){ total=PRICES.spring; label='Spring replacement'; }
-    if(S.svc==='opener'){ total=PRICES.newOpener; label='Opener install'; }
-    if(S.svc==='unsure'){ total=PRICES.visit; label='Repair visit · applied to the repair'; }
-    $('#pLbl').textContent=label; const t=$('#pTag'); t.textContent=fmt(total); t.classList.remove('swing'); void t.offsetWidth; if(!RM) t.classList.add('swing');
+  // ---------- hero demo: missed call -> automatic text -> booked job ----------
+  const call=$('#mcCall'), msgs=$('#mcMsgs'), feed=$('#mcFeed'), hsb=$('#hsb'), tryL=$('#try'), again=$('#mcAgain'), notif=$('#notif');
+  let timers=[], played=false;
+  const later=(fn,ms)=>timers.push(setTimeout(fn,RM?0:ms));
+  const add=(html,cls)=>{ const d=document.createElement('div'); d.className=cls; d.innerHTML=html; feed.appendChild(d); return d; };
+  const typing=(who)=>add('<i></i><i></i><i></i>','bub typing '+who);
+  function reset(){
+    timers.forEach(clearTimeout); timers=[]; feed.innerHTML=''; again.hidden=true;
+    msgs.hidden=true; call.classList.remove('out'); hsb.classList.add('lt'); tryL.classList.remove('gone'); notif.classList.remove('on');
   }
-  $$('[data-svc]').forEach(b=>b.addEventListener('click',()=>{ S.svc=b.dataset.svc; if(S.svc==='install') show('size'); else { calc(); show('price'); } }));
-  $$('[data-size]').forEach(b=>b.addEventListener('click',()=>{ S.size=b.dataset.size; $('#xiP').textContent='+$'+PRICES.insul[S.size]; show('extras'); }));
-  $$('[data-next]').forEach(b=>b.addEventListener('click',()=>{ if(b.dataset.next==='price') calc(); show(b.dataset.next); }));
-  $$('.sl').forEach(b=>b.addEventListener('click',()=>{
-    $('#dLine').textContent=b.textContent+' · '+fmt(total); show('done');
-    $('#nTxt').textContent='New booking · '+fmt(total); $('#nSub').textContent=b.textContent+' · '+label.split(' · ')[0];
-    const n=$('#notif'); n.classList.add('on'); clearTimeout(n._t); n._t=setTimeout(()=>n.classList.remove('on'),5200);
-  }));
-  $('#again').addEventListener('click',()=>{ S.svc=null; $('#xi').checked=false; $('#xo').checked=false; show('svc'); });
-  show('svc');
-  // tease the owner notification once so visitors see both sides
-  if(!RM) setTimeout(()=>{ if(cur==='svc'){ const n=$('#notif'); n.classList.add('on'); n._t=setTimeout(()=>n.classList.remove('on'),3800);} },2200);
+  function play(){
+    if(played) return; played=true; tryL.classList.add('gone');
+    call.classList.add('out'); msgs.hidden=false; hsb.classList.remove('lt');
+    add('<i></i>Missed call · just now','mc-sys');
+    let t1; later(()=>{ t1=typing('me'); },500);
+    later(()=>{ t1.remove(); add('Sorry we missed you! We’re out on a job. Grab a time here and we’ll take care of you.<span class="lnk"><b>Book with Ridgeview Garage Doors</b>ridgeviewdoors.com/book</span>','bub me'); add('Sent automatically','mc-auto'); },1500);
+    let t2; later(()=>{ t2=typing('them'); },2700);
+    later(()=>{ t2.remove(); add('Perfect, just booked Thursday at 9 for my broken spring 👍','bub them'); },4000);
+    let t3; later(()=>{ t3=typing('me'); },4700);
+    later(()=>{ t3.remove(); add('You’re all set for Thu 9am, spring repair. See you then!','bub me'); add('Sent automatically','mc-auto'); },5600);
+    later(()=>{ notif.classList.add('on'); },6200);
+    later(()=>{ notif.classList.remove('on'); again.hidden=false; },11000);
+  }
+  $('#mcDec').addEventListener('click',play);
+  again.addEventListener('click',()=>{ played=false; reset(); });
+  reset();
 
 
   // 3D tilt + moving glass glare on the hero phone (mouse/trackpad only)
