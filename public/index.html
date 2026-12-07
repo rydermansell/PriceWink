@@ -7,6 +7,7 @@
 <title>Websites and Texting for Service Businesses | PriceWink</title>
 <meta name="description" content="Websites, Google profile setup, missed-call text-back and review requests for service businesses. See a free preview first. $249 setup, $99/month.">
 <meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#0E1B2E">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta property="og:title" content="PriceWink: get found, get booked">
@@ -123,7 +124,7 @@ section{padding:100px 0}
 .notif .ap{flex:none;width:36px;height:36px;border-radius:10px;background:var(--ink);display:grid;place-items:center}
 .notif small{display:block;font-size:var(--f-small);color:var(--muted);font-weight:500}
 .notif b{display:block;font-size:var(--f-small);color:var(--ink);line-height:1.3}
-@media(max-width:500px){.notif{right:6px;bottom:-30px;width:230px}}
+@media(max-width:500px){.notif{right:auto;left:50%;margin-left:-125px;top:24px;bottom:auto;width:250px;transform:translateY(-16px) scale(.96)}.notif.on{transform:none}}
 
 /* the demo app inside the hero phone */
 .app{display:flex;flex-direction:column;height:100%;color:#0B1B33;font-family:var(--f)}
@@ -179,16 +180,17 @@ section{padding:100px 0}
 .mc-head{padding:50px 16px 12px;display:flex;flex-direction:column;align-items:center;gap:3px;border-bottom:1px solid #EEF1F6;background:#F8F9FB}
 .mc-av{width:42px;height:42px;border-radius:50%;background:linear-gradient(160deg,#A4ADBD,#7C8698);color:#fff;display:grid;place-items:center;font-weight:600;font-size:var(--f-body)}
 .mc-head b{font-size:var(--f-small);color:#0B1B33;font-weight:600}.mc-head small{font-size:var(--f-small);color:#66748B}
-.mc-feed{flex:1;display:flex;flex-direction:column;gap:7px;padding:14px 12px;overflow:hidden}
+.mc-feed{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:7px;padding:14px 12px;overflow:hidden}
+.mc-feed>*{flex:none}
 .mc-sys{align-self:center;font-size:var(--f-small);color:#66748B;font-weight:500;display:flex;align-items:center;gap:6px;margin:2px 0 4px}
 .mc-sys i{width:7px;height:7px;border-radius:50%;background:#FF3B30}
 .bub{max-width:82%;padding:9px 12px;border-radius:18px;font-size:var(--f-small);line-height:1.38;animation:bin .35s cubic-bezier(.2,.9,.3,1.2) both}
-.bub.me{align-self:flex-end;background:#0E1B2E;color:#fff;border-bottom-right-radius:6px}
-.bub.them{align-self:flex-start;background:#ECEFF4;color:#0B1B33;border-bottom-left-radius:6px}
+.bub.out{align-self:flex-end;background:#0E1B2E;color:#fff;border-bottom-right-radius:6px}
+.bub.in{align-self:flex-start;background:#ECEFF4;color:#0B1B33;border-bottom-left-radius:6px}
 .bub.typing{display:flex;gap:4px;padding:12px 14px}
 .bub.typing i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.4;animation:dot 1s infinite}
 .bub.typing i:nth-child(2){animation-delay:.15s}.bub.typing i:nth-child(3){animation-delay:.3s}
-.bub .lnk{display:block;margin-top:7px;padding:8px 10px;border-radius:11px;background:rgba(255,255,255,.12);font-size:var(--f-small)}
+.bub .lnk{display:block;overflow-wrap:anywhere;margin-top:7px;padding:8px 10px;border-radius:11px;background:rgba(255,255,255,.12);font-size:var(--f-small)}
 .bub .lnk b{display:block;font-size:var(--f-small)}
 .mc-auto{align-self:flex-end;font-size:var(--f-small);color:#66748B;margin:-3px 4px 0;animation:bin .35s ease both}
 .mc-again{align-self:center;margin:0 0 18px}
@@ -518,7 +520,7 @@ html.intro .pi{display:flex;flex-direction:column;align-items:center;justify-con
 .m-pick .c{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
 @media(max-width:860px){.m-res span{display:none}.m-pick b{display:none}}
 
-@media(max-width:500px){.hero .ctas{flex-wrap:nowrap}.hero .ctas .btn{flex:1 1 0;padding:15px 12px}}
+@media(max-width:500px){.hero .ctas{flex-wrap:nowrap}.hero .ctas .btn{flex:1 1 auto;padding:15px 16px}.hero .ctas .btn.ghost{flex:0 1 auto}}
 label small{font-size:inherit;font-weight:400;color:var(--muted)}
 /* type scale: 4 sizes per surface. Phone mocks set their own values for the same 4 tokens */
 .scr{--f-head:1.375rem;--f-body:.875rem;--f-small:.75rem}
@@ -586,7 +588,7 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
           </div>
         </div>
       </div>
-      <div class="notif" id="notif" aria-live="polite"><span class="ap"><svg width="22" height="22" aria-hidden="true"><use href="#mark"/></svg></span><div><small>PriceWink · now</small><b id="nTxt">New job booked</b><small id="nSub">Thu 9am · Spring repair · from a missed call</small></div></div>
+      <div class="notif" id="notif" aria-live="polite"><span class="ap"><svg width="22" height="22" aria-hidden="true"><use href="#mark"/></svg></span><div><small>PriceWink · now</small><b id="nTxt">New lead from a missed call</b><small id="nSub">Jordan P. · Broken spring · wants Thursday</small></div></div>
     </div>
   </div>
 </section>
@@ -930,12 +932,12 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
     if(played) return; played=true; tryL.classList.add('gone');
     call.classList.add('out'); msgs.hidden=false; hsb.classList.remove('lt');
     add('<i></i>Missed call · just now','mc-sys');
-    let t1; later(()=>{ t1=typing('me'); },500);
-    later(()=>{ t1.remove(); add('Sorry we missed your call. We’re out on a job. Grab a time here and we’ll take care of you.<span class="lnk"><b>Book with Ridgeview Garage Doors</b>ridgeviewdoors.com/book</span>','bub me'); add('Sent automatically','mc-auto'); },1500);
-    let t2; later(()=>{ t2=typing('them'); },2700);
-    later(()=>{ t2.remove(); add('Perfect, just booked Thursday at 9 for my broken spring 👍','bub them'); },4000);
-    let t3; later(()=>{ t3=typing('me'); },4700);
-    later(()=>{ t3.remove(); add('You’re all set for Thu 9am, spring repair. See you then.','bub me'); add('Sent automatically','mc-auto'); },5600);
+    let t1; later(()=>{ t1=typing('out'); },500);
+    later(()=>{ t1.remove(); add('Sorry we missed your call, we’re out on a job. What can we help you with?<span class="lnk"><b>Or book a free estimate</b>ridgeviewdoors.com</span>','bub out'); add('Sent automatically','mc-auto'); },1500);
+    let t2; later(()=>{ t2=typing('in'); },2700);
+    later(()=>{ t2.remove(); add('Garage door spring snapped. Can someone come out Thursday?','bub in'); },4000);
+    let t3; later(()=>{ t3=typing('out'); },4700);
+    later(()=>{ t3.remove(); add('Got it, thanks. We’ll call you back shortly to set it up.','bub out'); add('Sent automatically','mc-auto'); },5600);
     later(()=>{ notif.classList.add('on'); },6200);
     later(()=>{ notif.classList.remove('on'); again.hidden=false; },11000);
   }
