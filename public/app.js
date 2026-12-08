@@ -754,7 +754,11 @@ function openDeal(d) {
 function openClient(c) {
   const key = (s) => String(s || '').trim().toLowerCase();
   const paid = state.items.payments.filter((p) => key(p.client) === key(c.name)).reduce((a, p) => a + (Number(p.amount) || 0), 0);
-  const kv = h('div', 'kv'); for (const [l, v] of [['Monthly', money(c.monthly)], ['Paid so far', money(paid)], ['Since', c.start || '—']]) { const d = h('div'); d.append(h('span', null, l), h('b', 'num', v)); kv.append(d); }
+  const kv = h('div', 'kv'); for (const [l, v] of [['Monthly', money(c.monthly)], ['Paid so far', money(paid)], ['Since', c.start || '—']]) {
+    const d = h(l === 'Paid so far' ? 'button' : 'div', l === 'Paid so far' ? 'kv-edit' : null);
+    if (l === 'Paid so far') { d.type = 'button'; d.setAttribute('aria-label', 'Edit payments'); d.onclick = () => openClientPayments(c); }
+    d.append(h('span', null, l === 'Paid so far' ? 'Paid so far \u203a' : l), h('b', 'num', v)); kv.append(d);
+  }
   const inv = h('button', 'btn pri'); inv.type = 'button'; inv.append(icon('receipt'), document.createTextNode('Send invoice')); inv.onclick = () => openInvoice(c);
   const extra = [kv, inv];
   if (c.lastInvoice) { const li = h('p', 'note'); li.append(document.createTextNode('Last invoice: ' + money(c.lastInvoice.amount) + ' \u00b7 ' + (c.lastInvoice.what || '') + ' \u00b7 ' + c.lastInvoice.date + ' ')); if (c.lastInvoice.url) { const a = h('a', 'link', 'View'); a.href = c.lastInvoice.url; a.target = '_blank'; a.rel = 'noopener'; li.append(a); } extra.push(li); }
@@ -773,15 +777,31 @@ function openClient(c) {
     ],
   });
 }
+function openClientPayments(c) {
+  const key = (s) => String(s || '').trim().toLowerCase();
+  const list = state.items.payments.filter((p) => key(p.client) === key(c.name)).sort((a, b) => payKey(b).localeCompare(payKey(a)));
+  const total = list.reduce((a, p) => a + (Number(p.amount) || 0), 0);
+  const ul = h('ul', 'list');
+  if (!list.length) ul.append(h('li', 'row', 'No payments logged yet.'));
+  for (const p of list) {
+    const li = h('li', 'row clickable'); li.onclick = () => openPayment(p);
+    const m = h('div', 'row-m'); m.append(h('div', 'row-t', p.kind || 'Payment'), h('div', 'row-s', payDate(p) + ' \u00b7 tap to edit'));
+    li.append(m, h('b', 'num', money(p.amount))); ul.append(li);
+  }
+  const add = h('button', 'btn pri'); add.type = 'button'; add.append(icon('check'), document.createTextNode('Add payment'));
+  add.onclick = () => openPayment({ client: c.name, kind: 'Monthly', date: dayKey(Date.now()) }, true);
+  const back = h('button', 'btn'); back.type = 'button'; back.append(document.createTextNode('Back to ' + c.name)); back.onclick = () => openClient(c);
+  openSheet({ title: c.name, sub: 'Paid so far: ' + money(total), extra: [ul, add, back] });
+}
 function payList() {
   let dl = $('pay-names'); if (!dl) { dl = h('datalist'); dl.id = 'pay-names'; document.body.append(dl); }
   dl.replaceChildren(); const names = new Set([...state.items.clients, ...state.items.deals].map((x) => x.name).filter(Boolean));
   for (const n of names) dl.append(new Option(n));
 }
-function openPayment(p) {
+function openPayment(p, isNew) {
   payList();
   openSheet({
-    title: p.client || 'Payment', sub: money(p.amount) + ' · ' + (p.kind || 'Payment') + ' · ' + payDate(p), collection: 'payments', row: p, id: p.id, deleteLabel: 'Delete payment',
+    title: p.client || 'Payment', sub: isNew ? 'New payment' : money(p.amount) + ' · ' + (p.kind || 'Payment') + ' · ' + payDate(p), collection: 'payments', row: p, id: isNew ? uid('p') : p.id, deleteLabel: isNew ? null : 'Delete payment',
     fields: [
       { k: 'client', label: 'Business', full: true, required: true, list: 'pay-names' },
       { k: 'amount', label: 'Amount ($)', type: 'number', required: true },
