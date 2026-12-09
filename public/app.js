@@ -522,7 +522,7 @@ function renderClients(clients, payments) {
   if (!clients.length) { el.append(h('div', 'card empty', 'No clients yet. Mark a deal Won and it shows up here.')); return; }
   const key = (s) => String(s || '').trim().toLowerCase();
   for (const c of clients) {
-    const paid = payments.filter((p) => key(p.client) === key(c.name)).reduce((a, p) => a + (Number(p.amount) || 0), 0);
+    const paid = clientPays(c).reduce((a, p) => a + (Number(p.amount) || 0), 0);
     const days = c.start ? daysSince(c.start + 'T12:00:00') : null;
     const card = h('div', 'card clickable');
     card.addEventListener('click', (e) => { if (!e.target.closest('a,button')) openClient(c); });
@@ -560,6 +560,16 @@ const payKey = (p) => p.date || (p.month ? p.month + '-01' : '');
 function payDate(p) {
   if (p.date) return new Date(p.date + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
   return p.month ? monthLabel(p.month) + ' ’' + p.month.slice(2, 4) : '—';
+}
+/** Everything a client has paid: payments logged by hand, plus Stripe charges matched by the client's email (or business/owner name). */
+function clientPays(c) {
+  const key = (x) => String(x || '').trim().toLowerCase();
+  const manual = state.items.payments.filter((p) => key(p.client) === key(c.name));
+  const em = key(c.email), names = [key(c.name), key(c.owner)].filter(Boolean);
+  const charges = ((state.stripe && state.stripe.charges) || []).filter((ch) => (em && key(ch.email) === em) || names.includes(key(ch.name)));
+  const kindOf = (a) => (a === Number(c.monthly) ? 'Monthly' : a === Number(c.setup) ? 'Setup fee' : 'Payment');
+  const stripe = charges.map((ch) => { const date = dayKey(ch.created); return { stripe: true, id: ch.id, client: c.name, amount: ch.amount, kind: kindOf(ch.amount), date, month: date.slice(0, 7) }; });
+  return manual.concat(stripe);
 }
 function renderLedger(payments) {
   const el = $('ledger'); el.replaceChildren();
@@ -753,7 +763,7 @@ function openDeal(d) {
 }
 function openClient(c) {
   const key = (s) => String(s || '').trim().toLowerCase();
-  const paid = state.items.payments.filter((p) => key(p.client) === key(c.name)).reduce((a, p) => a + (Number(p.amount) || 0), 0);
+  const paid = clientPays(c).reduce((a, p) => a + (Number(p.amount) || 0), 0);
   const kv = h('div', 'kv'); for (const [l, v] of [['Monthly', money(c.monthly)], ['Paid so far', money(paid)], ['Since', c.start || '—']]) {
     const d = h(l === 'Paid so far' ? 'button' : 'div', l === 'Paid so far' ? 'kv-edit' : null);
     if (l === 'Paid so far') { d.type = 'button'; d.setAttribute('aria-label', 'Edit payments'); d.onclick = () => openClientPayments(c); }
@@ -779,13 +789,13 @@ function openClient(c) {
 }
 function openClientPayments(c) {
   const key = (s) => String(s || '').trim().toLowerCase();
-  const list = state.items.payments.filter((p) => key(p.client) === key(c.name)).sort((a, b) => payKey(b).localeCompare(payKey(a)));
+  const list = clientPays(c).sort((a, b) => payKey(b).localeCompare(payKey(a)));
   const total = list.reduce((a, p) => a + (Number(p.amount) || 0), 0);
   const ul = h('ul', 'list');
   if (!list.length) ul.append(h('li', 'row', 'No payments logged yet.'));
   for (const p of list) {
-    const li = h('li', 'row clickable'); li.onclick = () => openPayment(p);
-    const m = h('div', 'row-m'); m.append(h('div', 'row-t', p.kind || 'Payment'), h('div', 'row-s', payDate(p) + ' \u00b7 tap to edit'));
+    const li = h('li', p.stripe ? 'row' : 'row clickable'); if (!p.stripe) li.onclick = () => openPayment(p);
+    const m = h('div', 'row-m'); m.append(h('div', 'row-t', p.kind || 'Payment'), h('div', 'row-s', payDate(p) + (p.stripe ? ' \u00b7 paid through Stripe' : ' \u00b7 tap to edit')));
     li.append(m, h('b', 'num', money(p.amount))); ul.append(li);
   }
   const add = h('button', 'btn pri'); add.type = 'button'; add.append(icon('check'), document.createTextNode('Add payment'));
@@ -891,7 +901,7 @@ function openInsights(by = 'trade') {
 // ---------- invoices ----------
 function openInvoice(c) {
   const key = (s) => String(s || '').trim().toLowerCase();
-  const paidSetup = state.items.payments.some((p) => key(p.client) === key(c.name) && p.kind === 'Setup fee');
+  const paidSetup = clientPays(c).some((p) => p.kind === 'Setup fee');
   const what = paidSetup ? 'Monthly' : 'Setup fee';
   const amount = what === 'Monthly' ? Number(c.monthly) || PLAN.MONTHLY : Number(c.setup) || PLAN.SETUP;
   const note = h('p', 'note', 'Stripe emails the invoice to your client with a pay button. It shows up as paid here once they pay.');
@@ -924,10 +934,11 @@ function renderForecast() {
   const pm = (p) => p.month || String(p.date || '').slice(0, 7);
   const rows = state.items.clients.filter((c) => (c.status || 'Active') === 'Active').map((c) => {
     const started = String(c.start || '');
-    const paid = state.items.payments.filter((p) => key(p.client) === key(c.name) && pm(p) === mk).reduce((a, p) => a + (Number(p.amount) || 0), 0);
+    const pays = clientPays(c);
+    const paid = pays.filter((p) => pm(p) === mk).reduce((a, p) => a + (Number(p.amount) || 0), 0);
     const newThisMonth = started.slice(0, 7) === mk;
     const day = Math.min(last, Number(started.slice(8, 10)) || 1);
-    const monthlyPaid = state.items.payments.some((p) => key(p.client) === key(c.name) && pm(p) === mk && p.kind === 'Monthly');
+    const monthlyPaid = pays.some((p) => pm(p) === mk && p.kind === 'Monthly');
     const due = newThisMonth || monthlyPaid ? 0 : Number(c.monthly) || 0;
     return { c, paid, due, day, newThisMonth };
   });
