@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Text a lead</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f5f1e8;font:500 17px/1.5 -apple-system,system-ui,sans-serif;color:#0e1b2e;text-align:center;padding:24px}
+a{display:inline-block;margin-top:14px;padding:16px 26px;border-radius:12px;background:#0e1b2e;color:#fff;font-weight:700;text-decoration:none}</style></head>
+<body><div><p id="m">Opening Messages…</p><a id="go" href="#">Open Messages</a></div>
+<script>
+{const q=new URLSearchParams(location.search),n=(q.get('n')||'').replace(/\D/g,'').slice(-10),b=q.get('b')||'';
+ const href='sms:+1'+n+(b?'&body='+encodeURIComponent(b):'');
+ document.getElementById('go').href=href;
+ if(n.length===10){location.href=href}else{document.getElementById('m').textContent='That link is missing a phone number.'}}
+</script></body></html>
