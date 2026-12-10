@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome to PriceWink</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Finish setting up your PriceWink website.">
+<link rel="icon" href="/favicon.svg">
+<!-- Meta Pixel -->
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init','2403768880473754');fbq('track','PageView');fbq('track','Purchase',{value:249,currency:'USD'});
+</script>
+<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=2403768880473754&ev=PageView&noscript=1"></noscript>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE calm, quick, one owner on a phone
+   IDEA a single floating app card, like a polished login modal
+   PICTURE the card itself, resizing and blurring between steps
+   COLOUR soft gray ground, white card, near-black buttons, yellow only in confetti
+   TYPE Geist: 44 / 17 / 15 / 13 */
+:root{color-scheme:light;--ink:#111216;--soft:#5b5c66;--row:#f3f3f5;--line:#e2e2e6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{min-height:100vh;display:flex;flex-direction:column;background:radial-gradient(1200px 700px at 50% 25%,#f8f8f9 0%,#ececee 55%,#e2e2e5 100%) fixed;color:var(--ink);font:400 15px/1.55 Geist,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{width:100%;max-width:1120px;margin:0 auto;padding:20px max(4vw,16px);display:flex;align-items:center;justify-content:space-between}
+.logo{font-weight:600;font-size:17px;letter-spacing:-.01em;text-decoration:none;color:var(--ink)}
+.nav{font-size:15px;color:#4a4b55;text-decoration:none;padding:10px 0}
+main{flex:1;display:flex;flex-direction:column;align-items:center;padding:28px 16px 56px;gap:26px}
+.hero{text-align:center;display:flex;flex-direction:column;gap:10px;max-width:560px}
+h1{margin:0;font-weight:600;font-size:clamp(32px,7vw,44px);line-height:1.08;letter-spacing:-.035em;text-wrap:balance}
+.lead{margin:0;font-size:17px;color:var(--soft)}
+.stage{width:min(100%,400px);perspective:1200px}
+.card{background:#fff;border-radius:18px;box-shadow:0 0 0 1px rgba(17,18,22,.05),0 30px 60px -24px rgba(17,18,22,.28),0 12px 24px -12px rgba(17,18,22,.12);transition:transform .7s cubic-bezier(.2,1,.3,1);will-change:transform}
+.morph{overflow:hidden;transition:height .55s cubic-bezier(.22,1.15,.36,1)}
+.pad{padding:22px}
+.step{display:flex;flex-direction:column;gap:12px;animation:step .55s cubic-bezier(.2,1,.3,1) both}
+.title{text-align:center;padding-bottom:4px}
+.title strong{font-weight:600;font-size:15px}
+.title p{margin:4px 0 0;color:var(--soft)}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--soft)}
+.field{width:100%;height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:16px;outline:none;transition:border-color .25s,box-shadow .35s cubic-bezier(.2,1,.3,1)}
+textarea.field{height:auto;padding:12px 14px;resize:none;line-height:1.4}
+.field::placeholder{color:#9a9aa3}.field:focus{border-color:var(--ink);box-shadow:0 0 0 4px rgba(17,18,22,.07)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:500;font-size:15px;cursor:pointer;box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 8px 18px -8px rgba(17,18,22,.6);transition:transform .45s cubic-bezier(.2,1.5,.35,1),box-shadow .4s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 14px 26px -10px rgba(17,18,22,.6)}
+.btn:active{transform:scale(.96);transition-duration:.1s}
+.row{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 14px;border:0;border-radius:12px;background:var(--row);font-weight:500;font-size:15px;text-align:left;cursor:pointer;transition:background .25s,transform .45s cubic-bezier(.2,1.5,.35,1)}
+a.row{text-decoration:none;color:var(--ink)}.row:hover{background:#ebebee}.row:active{transform:scale(.97);transition-duration:.1s}
+.row input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.small{margin:0;text-align:center;font-size:13px;color:#6b6c76}
+.err{margin:0;text-align:center;font-size:13px;font-weight:500}
+.done{align-items:center;text-align:center;position:relative;padding-top:6px}
+.tick{width:46px;height:46px;border-radius:50%;background:var(--ink);display:grid;place-items:center;animation:tick .7s cubic-bezier(.2,1.6,.35,1) .05s both}
+.extra{width:100%;display:flex;flex-direction:column;gap:8px;border-top:1px solid #efeff2;padding-top:14px;margin-top:2px}
+.inline{display:flex;gap:8px}.inline .btn{width:auto;padding:0 18px;flex:none}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;animation:spin .7s linear infinite}
+.topbar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;margin:-8px -6px 4px}
+.icon{width:44px;height:44px;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;cursor:pointer;transition:background .2s,opacity .3s}
+.icon:hover{background:var(--row)}.icon[hidden]{display:grid;opacity:0;pointer-events:none}
+.dots{display:flex;justify-content:center;gap:5px}
+.dots span{height:5px;width:5px;border-radius:3px;background:#dcdce1;transition:width .5s cubic-bezier(.2,1.4,.3,1),background .3s}
+.dots span.on{background:var(--ink)}.dots span.cur{width:16px}
+.points{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 22px;max-width:640px}
+.points span{display:flex;align-items:center;gap:8px;font-size:13px;color:#4a4b55}
+.conf{position:absolute;left:50%;top:28px;width:0;height:0;pointer-events:none}
+.conf i{position:absolute;height:5px;border-radius:2px;transition:transform 1.1s cubic-bezier(.12,.85,.3,1),opacity .5s ease .65s}
+.enter{animation:enter .9s cubic-bezier(.2,1.2,.3,1) .12s both}
+.rise{animation:rise .8s cubic-bezier(.2,1,.3,1) both}
+.shake{animation:shake .4s ease}
+.consent{margin:0;text-align:center;font-size:13px;line-height:1.45;color:#6b6c76}.consent a{color:#4a4b55}
+.me{display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;color:#4a4b55}
+.me img{width:32px;height:32px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(17,18,22,.2)}
+.work{width:100%;max-width:1120px;display:flex;flex-direction:column;gap:14px;align-items:center}
+.work h2{margin:0;font-weight:600;font-size:17px;letter-spacing:-.01em}
+.rail{width:100%;display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px max(16px,calc(50% - 520px)) 24px;scrollbar-width:none;cursor:grab;-webkit-overflow-scrolling:touch}
+.rail::-webkit-scrollbar{display:none}.rail.drag{cursor:grabbing;scroll-snap-type:none}
+.site{flex:0 0 auto;width:240px;scroll-snap-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;text-decoration:none;color:inherit;user-select:none}
+.phone{position:relative;width:240px;aspect-ratio:71.5/146.6;border-radius:42px;padding:3px;background:linear-gradient(145deg,#8e9196 0%,#3d4045 22%,#24262a 50%,#4a4d52 78%,#a3a6ab 100%);box-shadow:0 1px 1px rgba(255,255,255,.5) inset,0 40px 60px -30px rgba(17,18,22,.55),0 14px 24px -12px rgba(17,18,22,.3);transition:transform .6s cubic-bezier(.2,1.4,.35,1)}
+.phone::before,.phone::after{content:"";position:absolute;width:3px;border-radius:2px;background:linear-gradient(90deg,#5b5e63,#2a2c30)}
+.phone::before{left:-2px;top:22%;height:36px;box-shadow:0 46px 0 #3a3c40}
+.phone::after{right:-2px;top:30%;height:58px}
+.scr{position:relative;height:100%;border-radius:39px;padding:8px;background:#050506;box-shadow:0 0 0 1px rgba(255,255,255,.06) inset}
+.scr img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;border-radius:31px;pointer-events:none}
+.glare{position:absolute;inset:8px;border-radius:31px;background:linear-gradient(118deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.04) 24%,rgba(255,255,255,0) 42%);pointer-events:none}
+.site:hover .phone{transform:translateY(-6px) rotate(-1deg)}
+.site span{font-size:13px;color:#4a4b55}.site strong{display:block;font-weight:600;font-size:15px;color:var(--ink);text-align:center}
+.arrows{display:flex;gap:8px}
+.switch{font-size:13px;color:#6b6c76;text-align:center;padding:0 16px 24px}
+.switch a{color:#4a4b55}
+@keyframes step{from{opacity:0;filter:blur(6px);transform:translateY(8px) scale(.985)}to{opacity:1;filter:none;transform:none}}
+@keyframes enter{from{opacity:0;transform:perspective(1000px) rotateX(16deg) translateY(40px) scale(.93);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+@keyframes rise{from{opacity:0;transform:translateY(14px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes tick{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+</style>
+<header>
+<a class="logo" href="/">PriceWink</a>
+<span class="nav">Questions? Email rj@getpricewink.com</span>
+</header>
+<main>
+<div class="stage" id="stage"><div class="enter"><div class="card" id="card"><div class="morph" id="wrap"><div class="pad" id="inner"></div></div></div></div></div>
+</main>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const API = 'https://script.google.com/macros/s/AKfycbww8DaHkg0HBFO2qj8nyTtBNJ5dvN88JHFE4XZw2IWC4CAggCfk7-50oCYd2MLJjKm1rA/exec';
+const wrap = $('wrap'), inner = $('inner'), card = $('card');
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const check = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+const ico = (d) => `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111216" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const I = { tick: ico('<path d="M20 6 9 17l-5-5"/>'), cam: ico('<rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/>'), clock: ico('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>') };
+const COL = ['#111216', '#ffc933', '#c9c9d0', '#0e1b2e', '#ffc933'];
+const S = { step: 0, biz: '', gbp: '', notes: '', photos: '' };
+const fit = () => { wrap.style.height = inner.offsetHeight + 'px'; };
+new ResizeObserver(fit).observe(inner);
+function swap(html, after) { wrap.style.height = inner.offsetHeight + 'px'; inner.innerHTML = html; requestAnimationFrame(() => { fit(); after && after(); }); }
+function shake() { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
+function confetti() {
+  const box = inner.querySelector('.conf'); if (!box) return;
+  box.innerHTML = Array.from({ length: 24 }, (_, i) => `<i style="width:${6 + (i % 3) * 2}px;background:${COL[i % 5]}"></i>`).join('');
+  requestAnimationFrame(() => requestAnimationFrame(() => box.querySelectorAll('i').forEach((el, i) => {
+    const a = (i / 24) * Math.PI * 2 + Math.random() * .3, r = 70 + Math.random() * 70;
+    el.style.transform = `translate(${Math.cos(a) * r}px,${Math.sin(a) * r * .8 + 40}px) rotate(${Math.random() * 540}deg)`; el.style.opacity = '0';
+  })));
+}
+function save() {
+  const body = { action: 'demo_request', name: S.biz + ' (owner)', business: S.biz, email: 'ads@getpricewink.com', phone: '', type: 'Onboarding',
+    interest: ('Changes: ' + (S.notes || 'none')).slice(0, 80), best_time: ('Google ' + ({ "Yes, I'm on there": 'yes', "No, I'm not": 'no' }[S.gbp] || 'unsure') + ', photos ' + S.photos).slice(0, 40), page: location.href.slice(0, 200) };
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then((r) => r.json()).catch(() => ({ ok: false }));
+}
+function top() {
+  return `<div class="topbar"><button class="icon" id="back" aria-label="Back" ${S.step === 0 || S.step === 4 ? 'hidden' : ''}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4a4b55" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <div class="dots">${[0, 1, 2, 3].map((i) => `<span class="${i <= S.step ? 'on' : ''} ${i === Math.min(S.step, 3) ? 'cur' : ''}"></span>`).join('')}</div><span></span></div>`;
+}
+function go(step) {
+  S.step = step;
+  const mail = 'mailto:rj@getpricewink.com?subject=' + encodeURIComponent('Photos for ' + (S.biz || 'my site'));
+  const views = [
+    `<form id="f" class="step" novalidate><div class="title"><strong>You're all paid up. Let's get you live.</strong><p>Three quick taps. First, which business is this?</p></div>
+      <label class="f">Business name<input class="field" id="biz" value="${esc(S.biz)}" autocomplete="organization" enterkeyhint="next" placeholder="Smith's Junk Removal"></label>
+      <button class="btn" type="submit">Continue</button><p class="err" id="err" role="alert" hidden></p></form>`,
+    `<div class="step"><div class="title"><strong>Are you on Google Maps?</strong><p>Either way, I'll get it set up.</p></div>
+      ${["Yes, I'm on there", "No, I'm not", 'Not sure'].map((g, i) => `<button class="row" data-g="${i}">${g}</button>`).join('')}</div>`,
+    `<div class="step"><div class="title"><strong>Send your best job photos</strong><p>Before and afters, your truck, your crew, your logo. Email works best, it keeps them sharp.</p></div>
+      <a class="row" id="mail" href="${mail}">${I.cam}Email my photos to Ryder</a>
+      <button class="row" id="later">${I.clock}I'll send them later</button></div>`,
+    `<div class="step"><div class="title"><strong>Anything to change on your demo?</strong></div>
+      <button class="row" id="good">${I.tick}Nope, it looks good</button>
+      <textarea class="field" id="notes" rows="3" maxlength="70" placeholder="Or type it here, like add hot tub removal"></textarea><div id="sendWrap"></div></div>`,
+    `<div class="done step" style="gap:14px"><div class="conf"></div><span class="tick">${check}</span>
+      <div class="title"><strong>That's it. I've got it from here.</strong><p>Your site goes live within a week. I'll text you when it's up.</p></div></div>`
+  ];
+  swap(top() + views[step], step === 4 ? confetti : null);
+  $('back').addEventListener('click', () => go(Math.max(0, S.step - 1)));
+  if (step === 0) {
+    $('f').addEventListener('submit', (e) => { e.preventDefault(); S.biz = $('biz').value.trim();
+      if (!S.biz) { const er = $('err'); er.textContent = 'Add your business name.'; er.hidden = false; fit(); shake(); $('biz').focus(); return; }
+      go(1); });
+  }
+  if (step === 1) inner.querySelectorAll('[data-g]').forEach((b) => b.addEventListener('click', () => { S.gbp = b.textContent; go(2); }));
+  if (step === 2) {
+    $('mail').addEventListener('click', () => { S.photos = 'emailing'; setTimeout(() => go(3), 400); });
+    $('later').addEventListener('click', () => { S.photos = 'later'; go(3); });
+  }
+  if (step === 3) {
+    const finish = () => { save(); go(4); };
+    $('good').addEventListener('click', () => { S.notes = ''; finish(); });
+    $('notes').addEventListener('input', (e) => { S.notes = e.target.value.trim(); const w = $('sendWrap');
+      if (S.notes && !w.firstChild) { w.innerHTML = '<button class="btn step" id="send">Send</button>'; $('send').addEventListener('click', finish); fit(); }
+      if (!S.notes && w.firstChild) { w.innerHTML = ''; fit(); } });
+  }
+}
+go(0);
+}
+</script>
+</body>
+</html>
