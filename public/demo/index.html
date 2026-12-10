@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PriceWink free demo</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Get a free website demo for your service business, built with your name and services and texted to you within 24 hours.">
+<link rel="icon" href="/favicon.svg">
+<!-- Meta Pixel -->
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init','2403768880473754');fbq('track','PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=2403768880473754&ev=PageView&noscript=1"></noscript>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE calm, quick, one owner on a phone
+   IDEA a single floating app card, like a polished login modal
+   PICTURE the card itself, resizing and blurring between steps
+   COLOUR soft gray ground, white card, near-black buttons, yellow only in confetti
+   TYPE Geist: 44 / 17 / 15 / 13 */
+:root{color-scheme:light;--ink:#111216;--soft:#5b5c66;--row:#f3f3f5;--line:#e2e2e6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{min-height:100vh;display:flex;flex-direction:column;background:radial-gradient(1200px 700px at 50% 25%,#f8f8f9 0%,#ececee 55%,#e2e2e5 100%) fixed;color:var(--ink);font:400 15px/1.55 Geist,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{width:100%;max-width:1120px;margin:0 auto;padding:20px max(4vw,16px);display:flex;align-items:center;justify-content:space-between}
+.logo{font-weight:600;font-size:17px;letter-spacing:-.01em;text-decoration:none;color:var(--ink)}
+.nav{font-size:15px;color:#4a4b55;text-decoration:none;padding:10px 0}
+main{flex:1;display:flex;flex-direction:column;align-items:center;padding:28px 16px 56px;gap:26px}
+.hero{text-align:center;display:flex;flex-direction:column;gap:10px;max-width:560px}
+h1{margin:0;font-weight:600;font-size:clamp(32px,7vw,44px);line-height:1.08;letter-spacing:-.035em;text-wrap:balance}
+.lead{margin:0;font-size:17px;color:var(--soft)}
+.stage{width:min(100%,400px);perspective:1200px}
+.card{background:#fff;border-radius:18px;box-shadow:0 0 0 1px rgba(17,18,22,.05),0 30px 60px -24px rgba(17,18,22,.28),0 12px 24px -12px rgba(17,18,22,.12);transition:transform .7s cubic-bezier(.2,1,.3,1);will-change:transform}
+.morph{overflow:hidden;transition:height .55s cubic-bezier(.22,1.15,.36,1)}
+.pad{padding:22px}
+.step{display:flex;flex-direction:column;gap:12px;animation:step .55s cubic-bezier(.2,1,.3,1) both}
+.title{text-align:center;padding-bottom:4px}
+.title strong{font-weight:600;font-size:15px}
+.title p{margin:4px 0 0;color:var(--soft)}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--soft)}
+.field{width:100%;height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:16px;outline:none;transition:border-color .25s,box-shadow .35s cubic-bezier(.2,1,.3,1)}
+textarea.field{height:auto;padding:12px 14px;resize:none;line-height:1.4}
+.field::placeholder{color:#9a9aa3}.field:focus{border-color:var(--ink);box-shadow:0 0 0 4px rgba(17,18,22,.07)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:500;font-size:15px;cursor:pointer;box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 8px 18px -8px rgba(17,18,22,.6);transition:transform .45s cubic-bezier(.2,1.5,.35,1),box-shadow .4s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 14px 26px -10px rgba(17,18,22,.6)}
+.btn:active{transform:scale(.96);transition-duration:.1s}
+.row{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 14px;border:0;border-radius:12px;background:var(--row);font-weight:500;font-size:15px;text-align:left;cursor:pointer;transition:background .25s,transform .45s cubic-bezier(.2,1.5,.35,1)}
+.row:hover{background:#ebebee}.row:active{transform:scale(.97);transition-duration:.1s}
+.row input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.small{margin:0;text-align:center;font-size:13px;color:#6b6c76}
+.err{margin:0;text-align:center;font-size:13px;font-weight:500}
+.done{align-items:center;text-align:center;position:relative;padding-top:6px}
+.tick{width:46px;height:46px;border-radius:50%;background:var(--ink);display:grid;place-items:center;animation:tick .7s cubic-bezier(.2,1.6,.35,1) .05s both}
+.extra{width:100%;display:flex;flex-direction:column;gap:8px;border-top:1px solid #efeff2;padding-top:14px;margin-top:2px}
+.inline{display:flex;gap:8px}.inline .btn{width:auto;padding:0 18px;flex:none}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;animation:spin .7s linear infinite}
+.topbar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;margin:-8px -6px 4px}
+.icon{width:44px;height:44px;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;cursor:pointer;transition:background .2s,opacity .3s}
+.icon:hover{background:var(--row)}.icon[hidden]{display:grid;opacity:0;pointer-events:none}
+.dots{display:flex;justify-content:center;gap:5px}
+.dots span{height:5px;width:5px;border-radius:3px;background:#dcdce1;transition:width .5s cubic-bezier(.2,1.4,.3,1),background .3s}
+.dots span.on{background:var(--ink)}.dots span.cur{width:16px}
+.points{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 22px;max-width:640px}
+.points span{display:flex;align-items:center;gap:8px;font-size:13px;color:#4a4b55}
+.conf{position:absolute;left:50%;top:28px;width:0;height:0;pointer-events:none}
+.conf i{position:absolute;height:5px;border-radius:2px;transition:transform 1.1s cubic-bezier(.12,.85,.3,1),opacity .5s ease .65s}
+.enter{animation:enter .9s cubic-bezier(.2,1.2,.3,1) .12s both}
+.rise{animation:rise .8s cubic-bezier(.2,1,.3,1) both}
+.shake{animation:shake .4s ease}
+.consent{margin:0;text-align:center;font-size:13px;line-height:1.45;color:#6b6c76}.consent a{color:#4a4b55}
+.me{display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;color:#4a4b55}
+.me img{width:32px;height:32px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(17,18,22,.2)}
+.work{width:100%;max-width:1120px;display:flex;flex-direction:column;gap:14px;align-items:center}
+.work h2{margin:0;font-weight:600;font-size:17px;letter-spacing:-.01em}
+.rail{width:100%;display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px max(16px,calc(50% - 520px)) 24px;scrollbar-width:none;cursor:grab;-webkit-overflow-scrolling:touch}
+.rail::-webkit-scrollbar{display:none}.rail.drag{cursor:grabbing;scroll-snap-type:none}
+.site{flex:0 0 auto;width:240px;scroll-snap-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;text-decoration:none;color:inherit;user-select:none}
+.phone{position:relative;width:240px;aspect-ratio:71.5/146.6;border-radius:42px;padding:3px;background:linear-gradient(145deg,#8e9196 0%,#3d4045 22%,#24262a 50%,#4a4d52 78%,#a3a6ab 100%);box-shadow:0 1px 1px rgba(255,255,255,.5) inset,0 40px 60px -30px rgba(17,18,22,.55),0 14px 24px -12px rgba(17,18,22,.3);transition:transform .6s cubic-bezier(.2,1.4,.35,1)}
+.phone::before,.phone::after{content:"";position:absolute;width:3px;border-radius:2px;background:linear-gradient(90deg,#5b5e63,#2a2c30)}
+.phone::before{left:-2px;top:22%;height:36px;box-shadow:0 46px 0 #3a3c40}
+.phone::after{right:-2px;top:30%;height:58px}
+.scr{position:relative;height:100%;border-radius:39px;padding:8px;background:#050506;box-shadow:0 0 0 1px rgba(255,255,255,.06) inset}
+.scr img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;border-radius:31px;pointer-events:none}
+.glare{position:absolute;inset:8px;border-radius:31px;background:linear-gradient(118deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.04) 24%,rgba(255,255,255,0) 42%);pointer-events:none}
+.site:hover .phone{transform:translateY(-6px) rotate(-1deg)}
+.site span{font-size:13px;color:#4a4b55}.site strong{display:block;font-weight:600;font-size:15px;color:var(--ink);text-align:center}
+.arrows{display:flex;gap:8px}
+.switch{font-size:13px;color:#6b6c76;text-align:center;padding:0 16px 24px}
+.switch a{color:#4a4b55}
+@keyframes step{from{opacity:0;filter:blur(6px);transform:translateY(8px) scale(.985)}to{opacity:1;filter:none;transform:none}}
+@keyframes enter{from{opacity:0;transform:perspective(1000px) rotateX(16deg) translateY(40px) scale(.93);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+@keyframes rise{from{opacity:0;transform:translateY(14px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes tick{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+</style>
+<header>
+<a class="logo" href="/">PriceWink</a>
+<span class="nav" id="navNote">Built by Ryder in Knoxville</span>
+</header>
+
+<main>
+<div class="hero rise" id="hero">
+<h1 id="h1">Your free website demo, built in 24 hours.</h1>
+<p class="lead" id="lead">Built with your name and services, texted to you within a day. No card. No call.</p>
+</div>
+
+<div class="stage" id="stage">
+<div class="enter">
+<div class="card" id="card">
+<div class="morph" id="wrap"><div class="pad" id="inner"></div></div>
+</div>
+</div>
+</div>
+
+<div class="points rise" id="points" style="animation-delay:.35s">
+<span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#111216" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Your name, services and booking button</span>
+<span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#111216" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Texted to you within 24 hours</span>
+<span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#111216" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Only pay if you want to keep it</span>
+</div>
+</main>
+<section class="work rise" id="work" style="animation-delay:.5s">
+<h2>A few sites I've built</h2>
+<div class="rail" id="rail" tabindex="0" aria-label="Sites I've built, swipe to see more">
+<a class="site" href="https://www.abcfenceco.com"><div class="phone"><div class="scr"><img src="abc-fence.jpg" alt="ABC Fence Co website on a phone"><span class="glare" aria-hidden="true"></span></div></div><div><strong>ABC Fence Co</strong><span>Fences and gates, East TN</span></div></a>
+<a class="site" href="https://www.hodsdensjunkremoval.com"><div class="phone"><div class="scr"><img src="hodsden-junk.jpg" alt="Hodsden's Junk Removal website on a phone"><span class="glare" aria-hidden="true"></span></div></div><div><strong>Hodsden's Junk Removal</strong><span>Junk removal, Knoxville</span></div></a>
+<div class="site"><div class="phone"><div class="scr"><img src="dm-electric.jpg" alt="DM Electric and Remodel website on a phone"><span class="glare" aria-hidden="true"></span></div></div><div><strong>DM Electric &amp; Remodel</strong><span>Electrical and remodels, Knoxville</span></div></div>
+</div>
+<div class="arrows"><button class="icon" id="prev" aria-label="Previous site"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4a4b55" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><button class="icon" id="next" aria-label="Next site"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4a4b55" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button></div>
+</section>
+
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const wrap = $('wrap'), inner = $('inner'), card = $('card');
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const check = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+const API = 'https://script.google.com/macros/s/AKfycbww8DaHkg0HBFO2qj8nyTtBNJ5dvN88JHFE4XZw2IWC4CAggCfk7-50oCYd2MLJjKm1rA/exec';
+const COL = ['#111216', '#ffc933', '#c9c9d0', '#0e1b2e', '#ffc933'];
+const S = { biz: '', town: '', phone: '', link: '', sending: false, step: 0, photos: 0 };
+let view = 'signup', tmr;
+
+const fit = () => { wrap.style.height = inner.offsetHeight + 'px'; };
+const ro = new ResizeObserver(fit); ro.observe(inner);
+
+function swap(html, after) {
+  wrap.style.height = inner.offsetHeight + 'px';
+  inner.innerHTML = html;
+  requestAnimationFrame(() => { fit(); after && after(); });
+}
+function shake() { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
+function confetti() {
+  const box = inner.querySelector('.conf'); if (!box) return;
+  box.innerHTML = Array.from({ length: 24 }, (_, i) => `<i style="width:${6 + (i % 3) * 2}px;background:${COL[i % 5]}"></i>`).join('');
+  requestAnimationFrame(() => requestAnimationFrame(() => box.querySelectorAll('i').forEach((el, i) => {
+    const a = (i / 24) * Math.PI * 2 + Math.random() * .3, r = 70 + Math.random() * 70;
+    el.style.transform = `translate(${Math.cos(a) * r}px,${Math.sin(a) * r * .8 + 40}px) rotate(${Math.random() * 540}deg)`;
+    el.style.opacity = '0';
+  })));
+}
+const fmt = (v) => {
+  const d = v.replace(/\D/g, '').replace(/^1/, '').slice(0, 10);
+  if (d.length < 4) return d;
+  if (d.length < 7) return `(${d.slice(0, 3)}) ${d.slice(3)}`;
+  return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
+};
+
+/* ---------- Signup (ad landing page) ---------- */
+function signupForm() {
+  swap(`<form class="step" id="f" novalidate>
+    <div class="title"><strong>Where should I send it?</strong></div>
+    <label class="f">Business name<input class="field" id="biz" placeholder="Smith's Junk Removal" autocomplete="organization" enterkeyhint="next" value="${esc(S.biz)}"></label>
+    <label class="f">Town<input class="field" id="town" placeholder="Knoxville" autocomplete="address-level2" enterkeyhint="next" value="${esc(S.town)}"></label>
+    <label class="f">Cell number<input class="field" id="phone" type="tel" inputmode="tel" placeholder="(865) 555-0123" autocomplete="tel" enterkeyhint="send" value="${esc(S.phone)}"></label>
+    <button class="btn" id="go" type="submit" style="margin-top:4px">Text me my free demo</button>
+    <p class="err" id="err" role="alert" hidden></p>
+    <input type="text" id="hp" name="website_url" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+    <p class="consent">By tapping, you agree to get texts from PriceWink about your demo. Msg &amp; data rates may apply. Reply STOP to opt out. <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></p>
+    <div class="me"><img src="ryder.jpg" alt="Ryder" width="32" height="32"><span>I'll text you myself. No spam, no sales calls.</span></div>
+  </form>`);
+  $('biz').addEventListener('input', (e) => { S.biz = e.target.value; hideErr(); });
+  $('phone').addEventListener('input', (e) => { S.phone = e.target.value = fmt(e.target.value); hideErr(); });
+  $('town').addEventListener('input', (e) => { S.town = e.target.value; hideErr(); });
+  $('biz').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('town').focus(); } });
+  $('town').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('phone').focus(); } });
+  $('f').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (S.sending) return;
+    if (!S.biz.trim()) return showErr('Add your business name.', 'biz');
+    if (!S.town.trim()) return showErr('Add the town you work in.', 'town');
+    if (S.phone.replace(/\D/g, '').length < 10) return showErr('Add your 10-digit cell number.', 'phone');
+    S.sending = true;
+    $('go').innerHTML = '<span class="spin"></span><span>Sending</span>';
+    document.activeElement && document.activeElement.blur();
+    if ($('hp').value) return;
+    const src = new URLSearchParams(location.search);
+    const body = { action: 'demo_request', name: S.biz.trim() + ' (owner)', business: S.biz.trim(), email: 'ads@getpricewink.com', phone: S.phone,
+      type: S.town.trim(), interest: 'Free demo (ad signup)', best_time: 'Text me', page: location.href.slice(0, 200) };
+    const t0 = Date.now();
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+      .then((r) => r.json()).then((j) => {
+        if (!j.ok) throw new Error(j.error || 'failed');
+        try { window.fbq && fbq('track', 'Lead', { content_name: 'Free demo' }); } catch (_) {}
+        tmr = setTimeout(signupDone, Math.max(0, 700 - (Date.now() - t0)));
+      }).catch(() => {
+        S.sending = false;
+        $('go').innerHTML = 'Text me my free demo';
+        showErr("That didn't go through. Try again, or email rj@getpricewink.com.", 'phone');
+      });
+  });
+}
+function showErr(msg, id) { const e = $('err'); e.textContent = msg; e.hidden = false; fit(); shake(); $(id).focus(); }
+function hideErr() { const e = $('err'); if (e && !e.hidden) { e.hidden = true; fit(); } }
+function signupDone() {
+  S.sending = false;
+  swap(`<div class="step done">
+    <div class="conf"></div>
+    <span class="tick">${check}</span>
+    <div class="title"><strong>You're in. Your demo is on the way.</strong><p>I'll text ${esc(S.phone)} within 24 hours with your link. Talk soon.</p></div>
+    <div class="extra" id="extra">
+      <p class="small" style="text-align:left">Want it to look even more like you? Drop your Facebook page and I'll use your photos.</p>
+      <div class="inline"><input class="field" id="link" inputmode="url" placeholder="facebook.com/yourpage" aria-label="Facebook page link"><button class="btn" id="addLink" type="button">Add</button></div>
+    </div>
+  </div>`, confetti);
+  $('addLink').addEventListener('click', () => {
+    if (!$('link').value.trim()) { shake(); $('link').focus(); return; }
+    S.link = $('link').value.trim();
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'demo_request', name: S.biz.trim() + ' (owner)', business: S.biz.trim(), email: 'ads@getpricewink.com', phone: S.phone, type: S.town.trim(), interest: 'Facebook page: ' + S.link.slice(0, 60), best_time: 'Text me', page: location.href.slice(0, 200) }) }).catch(() => {});
+    const x = $('extra'); x.innerHTML = '<p class="small step">Got it, I\'ll pull your photos from there.</p>'; fit();
+  });
+}
+
+/* ---------- Onboarding (after payment) ---------- */
+function topbar() {
+  return `<div class="topbar">
+    <button class="icon" id="back" aria-label="Back" ${S.step === 0 || S.step === 3 ? 'hidden' : ''}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4a4b55" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="dots">${[0, 1, 2].map((i) => `<span class="${i <= S.step ? 'on' : ''} ${i === Math.min(S.step, 2) ? 'cur' : ''}"></span>`).join('')}</div><span></span></div>`;
+}
+function onb(step) {
+  S.step = step;
+  const camera = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111216" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/></svg>';
+  const bubble = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111216" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
+  const tick = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111216" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  const bodies = [
+    `<div class="title"><strong>You're all paid up. Send a few job photos.</strong><p>Before and afters, your truck, your crew, your logo.</p></div>
+     <label class="row">${camera}<span id="pl">${S.photos ? S.photos + ' photos added. Tap to change' : 'Add photos from my phone'}</span><input type="file" id="files" accept="image/*" multiple></label>
+     <button class="row" id="later">${bubble}I'll text them to you instead</button>
+     <div id="cont"></div>`,
+    `<div class="title"><strong>Are you on Google Maps?</strong><p>Either way, I'll get it set up.</p></div>
+     ${["Yes, I'm on there", "No, I'm not", 'Not sure'].map((g, i) => `<button class="row" data-g="${i}">${g}</button>`).join('')}`,
+    `<div class="title"><strong>Anything to change on your demo?</strong></div>
+     <button class="row" id="good">${tick}Nope, it looks good</button>
+     <textarea class="field" id="notes" rows="3" placeholder="Or type it here, like add hot tub removal"></textarea>
+     <div id="sendWrap"></div>`,
+    `<div class="done step" style="gap:14px"><div class="conf"></div><span class="tick">${check}</span>
+     <div class="title"><strong>That's it. I've got it from here.</strong><p>Your site goes live within a week. I'll text you when it's up.</p></div></div>`
+  ];
+  swap(topbar() + `<div class="step">${bodies[step]}</div>`, step === 3 ? confetti : null);
+  $('back').addEventListener('click', () => onb(Math.max(0, S.step - 1)));
+  if (step === 0) {
+    $('files').addEventListener('change', (e) => {
+      S.photos = e.target.files.length;
+      $('pl').textContent = S.photos ? `${S.photos} photo${S.photos > 1 ? 's' : ''} added. Tap to change` : 'Add photos from my phone';
+      $('cont').innerHTML = S.photos ? '<button class="btn step" id="next">Continue</button>' : '';
+      fit();
+      if (S.photos) $('next').addEventListener('click', () => onb(1));
+    });
+    $('later').addEventListener('click', () => onb(1));
+  }
+  if (step === 1) inner.querySelectorAll('[data-g]').forEach((b) => b.addEventListener('click', () => { S.gbp = b.textContent; onb(2); }));
+  if (step === 2) {
+    $('good').addEventListener('click', () => onb(3));
+    $('notes').addEventListener('input', (e) => {
+      const has = !!e.target.value.trim(), w = $('sendWrap');
+      if (has && !w.firstChild) { w.innerHTML = '<button class="btn step" id="send">Send</button>'; $('send').addEventListener('click', () => onb(3)); fit(); }
+      if (!has && w.firstChild) { w.innerHTML = ''; fit(); }
+    });
+  }
+}
+
+/* ---------- Views ---------- */
+function show() {
+  clearTimeout(tmr); S.sending = false;
+  view = 'signup';
+  const on = view === 'onboarding';
+  $('hero').hidden = on; $('points').hidden = on; $('work').hidden = on;
+  $('navNote').textContent = on ? 'Questions? Text Ryder' : 'Built by Ryder in Knoxville';
+  on ? onb(0) : signupForm();
+}
+window.addEventListener('hashchange', show);
+show();
+
+/* Sites rail: swipe on phones, drag with a mouse, arrows and arrow keys */
+const rail = $('rail');
+const sites = () => [...rail.querySelectorAll('.site')];
+const nearest = () => { const c = rail.scrollLeft + rail.clientWidth / 2; let best = 0, d = 1e9; sites().forEach((el, i) => { const m = Math.abs(el.offsetLeft + el.offsetWidth / 2 - c); if (m < d) { d = m; best = i; } }); return best; };
+const go = (dir) => { const list = sites(), i = Math.max(0, Math.min(list.length - 1, nearest() + dir)); list[i].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); };
+$('prev').addEventListener('click', () => go(-1)); $('next').addEventListener('click', () => go(1));
+rail.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } });
+let dx = null, sx = 0, moved = false;
+rail.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') return; dx = e.clientX; sx = rail.scrollLeft; moved = false; rail.classList.add('drag'); });
+window.addEventListener('pointermove', (e) => { if (dx === null) return; const m = e.clientX - dx; if (Math.abs(m) > 4) moved = true; rail.scrollLeft = sx - m; });
+window.addEventListener('pointerup', () => { if (dx === null) return; dx = null; rail.classList.remove('drag'); if (moved) go(0); });
+rail.addEventListener('click', (e) => { if (moved) { e.preventDefault(); moved = false; } }, true);
+rail.addEventListener('dragstart', (e) => e.preventDefault());
+
+/* Card leans toward the mouse on desktop */
+const stage = $('stage');
+stage.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  const b = stage.getBoundingClientRect();
+  card.style.transform = `rotateX(${-((e.clientY - b.top) / b.height - .5) * 6}deg) rotateY(${((e.clientX - b.left) / b.width - .5) * 8}deg)`;
+});
+stage.addEventListener('pointerleave', () => { card.style.transform = ''; });
+}
+</script>
+</body>
+</html>
