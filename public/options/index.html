@@ -241,7 +241,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
       <article class="plan dark rv" data-plan="full">
         <div class="top"><h3>Full Growth</h3><span class="tag" id="popTag">Most popular</span></div>
         <p class="sub">Get found and get leads, with every lead answered in seconds.</p>
-        <div class="price"><div class="amt">$349<small>/mo</small></div><span class="note">Plus $249 one-time setup. $50/mo less than both plans apart.</span></div>
+        <div class="price"><div class="amt">$349<small>/mo</small></div><span class="note">Plus $249 one-time setup. Saves $50/mo vs. buying each piece on its own.</span></div>
         <ul class="incl">
           <li>Everything in Get Found</li>
           <li>Everything in Get Leads</li>
@@ -391,6 +391,8 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
   }));
   addEventListener('resize',()=>{ const b=$('#seg button[aria-pressed=true]'); if(b) movePill(b); });
 
+  // ?plan=Full%20Growth from the homepage preselects that plan
+  const qp=new URLSearchParams(location.search).get('plan'); if(qp){ const r=document.querySelector('input[name=plan][value="'+qp.replace(/"/g,'')+'"]'); if(r) r.checked=true; }
   // plan buttons preselect the plan in the form
   $$('[data-start]').forEach(a=>a.addEventListener('click',()=>{ const r=$('input[name=plan][value="'+a.dataset.start+'"]'); if(r) r.checked=true; }));
 

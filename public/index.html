@@ -26,7 +26,7 @@
 {"@context": "https://schema.org", "@type": "ProfessionalService", "@id": "https://www.getpricewink.com/#business", "name": "PriceWink", "url": "https://www.getpricewink.com/", "logo": "https://www.getpricewink.com/favicon.svg", "image": "https://www.getpricewink.com/img/og.png", "description": "Websites, Google Business Profile setup, Facebook and Instagram ads and automatic texting that help local service businesses across the U.S. get found and win more jobs. Based in Knoxville, TN.", "telephone": "+1-865-321-0398", "email": "rj@getpricewink.com", "founder": {"@type": "Person", "name": "Ryder Mansell"}, "address": {"@type": "PostalAddress", "addressLocality": "Knoxville", "addressRegion": "TN", "addressCountry": "US"}, "areaServed": {"@type": "Country", "name": "United States"}, "priceRange": "$$", "makesOffer": {"@type": "Offer", "name": "Website, Google Business Profile, automatic texting and review requests", "price": "99", "priceCurrency": "USD", "priceSpecification": [{"@type": "UnitPriceSpecification", "price": "99", "priceCurrency": "USD", "unitText": "MONTH"}, {"@type": "PriceSpecification", "name": "One-time setup", "price": "249", "priceCurrency": "USD"}]}, "knowsAbout": ["Web design for contractors", "Facebook and Instagram ads", "Meta ads for local businesses", "Local SEO", "Google Business Profile", "Automatic texting", "Online reviews", "Instant quote tools", "Online booking"]}
 </script>
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Will this help me show up on Google?", "acceptedAnswer": {"@type": "Answer", "text": "It should help. Every website we build includes local SEO: your services, service area and business details are set up so Google can understand them, and we link everything to your Google Business Profile. Rankings take time and depend on things like your competition and reviews, so we can’t promise a specific spot."}}, {"@type": "Question", "name": "Do you run Facebook and Instagram ads?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. We make the ads from your own job photos, aim them at the towns you serve and tweak them every week. Your ad spend goes straight to Meta on your own card, so you always see what’s being spent."}}, {"@type": "Question", "name": "Do I have to pay before I see anything?", "acceptedAnswer": {"@type": "Answer", "text": "No. For a website, we build a free preview with your own photos, reviews and services first. You only sign up if you like it."}}, {"@type": "Question", "name": "Can you guarantee more leads?", "acceptedAnswer": {"@type": "Answer", "text": "No, and be careful with anyone who does. What we can do is make you easier to find, put good ads in front of people near you, answer every lead fast and show you what’s working."}}, {"@type": "Question", "name": "Do I need to be good with technology?", "acceptedAnswer": {"@type": "Answer", "text": "No. We set everything up and make any changes for you. You just get the jobs on your phone, and you can call or text us anytime."}}, {"@type": "Question", "name": "How much does it cost?", "acceptedAnswer": {"@type": "Answer", "text": "Get Found is $99 a month plus $249 setup. Get Leads (ads) is $200 a month. Full Growth, with both plus an AI assistant that texts every new lead, is $349 a month plus $249 setup. See all the details on our plans page."}}]}
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Will this help me show up on Google?", "acceptedAnswer": {"@type": "Answer", "text": "It should help. Every website we build includes local SEO: your services, service area and business details are set up so Google can understand them, and we link everything to your Google Business Profile. Rankings take time and depend on things like your competition and reviews, so we can’t promise a specific spot."}}, {"@type": "Question", "name": "Do you run Facebook and Instagram ads?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. We make the ads from your own job photos, aim them at the towns you serve and tweak them every week. Your ad spend goes straight to Meta on your own card, so you always see what’s being spent."}}, {"@type": "Question", "name": "Do I have to pay before I see anything?", "acceptedAnswer": {"@type": "Answer", "text": "No. For a website, we build a free preview with your own photos, reviews and services first. You only sign up if you like it."}}, {"@type": "Question", "name": "Can you guarantee more leads?", "acceptedAnswer": {"@type": "Answer", "text": "No, and be careful with anyone who does. What we can do is make you easier to find, put good ads in front of people near you, answer every lead fast and show you what’s working."}}, {"@type": "Question", "name": "Do I need to be good with technology?", "acceptedAnswer": {"@type": "Answer", "text": "No. We set everything up and make any changes for you. You just get the jobs on your phone, and you can call or text us anytime."}}, {"@type": "Question", "name": "How much does it cost?", "acceptedAnswer": {"@type": "Answer", "text": "Get Found is $99 a month plus $249 setup. Get Leads (ads) is $200 a month. Full Growth, with both plus an AI assistant that texts every new lead, is $349 a month plus $249 setup, $50 less than buying each piece on its own. See all the details on our plans page."}}]}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -619,6 +619,33 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
   .duo::before{width:300px;height:300px;left:50%;top:40%}
 }
 @media (prefers-reduced-motion:reduce){.duo .phone,.duo .gs{animation:none}}
+
+/* pricing: Full Growth as the best deal */
+.bill{margin-top:32px;display:flex;flex-direction:column;max-width:30rem}
+.bl{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 0;border-bottom:1px dashed var(--line);color:var(--body)}
+.bl b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.bl.sum{border-bottom:0;color:var(--muted)}.bl.sum s{font-variant-numeric:tabular-nums;text-decoration-thickness:2px}
+.bl.tot{border-top:2px solid var(--ink);border-bottom:0;padding-top:16px;align-items:center}
+.bl.tot>span:first-child{font-family:var(--disp);font-weight:800;color:var(--ink);font-size:var(--f-body)}
+.bl.tot b{font-family:var(--disp);font-weight:800;font-size:var(--f-body)}
+.save{margin-top:16px;color:var(--body)}.save b{color:var(--ink)}
+.best{position:relative;background:var(--ink);color:#C9D3E2;border-radius:var(--r);padding:34px 30px 30px;display:flex;flex-direction:column;gap:16px;
+  box-shadow:0 1px 2px rgb(14 27 46 / .08),0 30px 60px -30px rgb(14 27 46 / .55)}
+.best .pop{position:absolute;top:-14px;right:24px;font-size:var(--f-body);transform:rotate(3deg)}.best .pop::before{background:var(--paper2)}
+.best h3{color:#fff;font-size:var(--f-body)}
+.bp{display:flex;align-items:baseline;gap:4px;color:#9FB0C8}.bp .amt{font-family:var(--disp);font-weight:800;font-size:var(--f-hero);color:#fff;letter-spacing:-.04em;line-height:.9;font-variant-numeric:tabular-nums}
+.bsub{font-size:var(--f-small);color:#9FB0C8}
+.best .incl{margin:4px 0 8px}.best .incl li{color:#E6ECF4}.best .incl li::before{background:var(--tag)}
+.best .btn{width:100%}
+.alts{display:flex;flex-direction:column;margin-top:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);overflow:hidden}
+.alts a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 22px;text-decoration:none;color:var(--muted);transition:background-color .2s}
+.alts a+a{border-top:1px solid var(--line)}
+.alts b{display:block;color:var(--ink);font-weight:600}
+.alts .ap{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.alts svg{transition:transform .22s cubic-bezier(.23,1,.32,1)}
+.alts a:active{background:var(--paper)}
+@media (hover:hover) and (pointer:fine){.alts a:hover{background:var(--paper)}.alts a:hover svg{transform:translateX(3px)}}
+.pricing .pgrid{align-items:center}
 </style>
 </head>
 <body>
@@ -807,15 +834,35 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
 <section class="pricing" id="pricing">
   <div class="wrap pgrid">
     <div class="rv">
-      <h2 class="pay-h">One extra job a month <em class="s">pays for PriceWink.</em></h2>
-      <div class="math"><span class="tag">$99/mo</span><span class="op">=</span><span class="day"><b>$3.30</b> a day</span></div>
+      <h2 class="pay-h">Everything in one plan, <em class="s">for less than piece by piece.</em></h2>
+      <div class="bill">
+        <div class="bl"><span>Website and Google profile</span><b>$99</b></div>
+        <div class="bl"><span>Facebook and Instagram ads</span><b>$200</b></div>
+        <div class="bl"><span>AI that texts every new lead</span><b>$100</b></div>
+        <div class="bl sum"><span>Bought separately</span><s>$399/mo</s></div>
+        <div class="bl tot"><span>Full Growth</span><b>$349/mo</b></div>
+      </div>
+      <p class="save">You save <b>$50 every month.</b></p>
     </div>
-    <div class="pcard rv">
-      <a class="pline prow" href="/options/"><div><h3>Full Growth</h3><small>Website, ads and AI lead texting</small></div><div class="big">$349<span>/mo</span></div></a>
-      <a class="pline prow" href="/options/"><div><h3>Get Found</h3><small>Website, Google profile and texting</small></div><div class="big">$99<span>/mo</span></div></a>
-      <a class="pline prow" href="/options/"><div><h3>Get Leads</h3><small>Facebook and Instagram ads</small></div><div class="big">$200<span>/mo</span></div></a>
-      <a class="btn yel" href="/options/" style="margin-top:26px">Explore your options <svg width="18" height="18" aria-hidden="true"><use href="#arr"/></svg></a>
-      <p class="fine">Website plans start with a free preview. Ad spend is paid to Meta separately.</p>
+    <div class="rv">
+      <div class="best">
+        <span class="tag pop">Best value</span>
+        <h3>Full Growth</h3>
+        <div class="bp"><span class="amt">$349</span><span>/mo</span></div>
+        <p class="bsub">Plus $249 one-time setup. Ad spend paid to Meta separately.</p>
+        <ul class="incl">
+          <li>A website built to show up on Google</li>
+          <li>Google Business Profile setup</li>
+          <li>Facebook and Instagram ads, run for you</li>
+          <li>AI texts every new lead right away</li>
+          <li>Missed-call text-back and review requests</li>
+        </ul>
+        <a class="btn yel" href="/options/?plan=Full%20Growth#start">Get Full Growth <svg width="18" height="18" aria-hidden="true"><use href="#arr"/></svg></a>
+      </div>
+      <div class="alts">
+        <a href="/options/"><span><b>Just need a website?</b>Get Found</span><span class="ap">$99/mo<svg width="16" height="16" aria-hidden="true"><use href="#arr"/></svg></span></a>
+        <a href="/options/"><span><b>Just want ads?</b>Get Leads</span><span class="ap">$200/mo<svg width="16" height="16" aria-hidden="true"><use href="#arr"/></svg></span></a>
+      </div>
     </div>
   </div>
 </section>
@@ -846,7 +893,7 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
       <div>
         <details><summary>Can you guarantee more leads?</summary><p>No, and be careful with anyone who does. What we can do is make you easier to find, put good ads in front of people near you, answer every lead fast and show you what’s working.</p></details>
         <details><summary>Do I need to be good with technology?</summary><p>No. We set everything up and make any changes for you. You just get the jobs on your phone, and you can call or text us anytime.</p></details>
-        <details><summary>How much does it cost?</summary><p>Get Found is $99 a month plus $249 setup. Get Leads (ads) is $200 a month. Full Growth, with both plus an AI assistant that texts every new lead, is $349 a month plus $249 setup. See all the details on our plans page.</p></details>
+        <details><summary>How much does it cost?</summary><p>Get Found is $99 a month plus $249 setup. Get Leads (ads) is $200 a month. Full Growth, with both plus an AI assistant that texts every new lead, is $349 a month plus $249 setup, $50 less than buying each piece on its own. See all the details on our plans page.</p></details>
       </div>
     </div>
   </div>
