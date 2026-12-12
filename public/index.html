@@ -214,6 +214,13 @@ section{padding:100px 0}
 .three p{font-size:var(--f-body)}
 @media(max-width:860px){.mini{height:170px}}
 .three{padding:0;margin:0}
+.revbtn{margin-top:22px;display:inline-flex;align-items:center;gap:10px;padding:10px 16px 10px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:600;font-size:var(--f-body);transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s,border-color .3s}
+.revbtn .rs{display:flex;gap:2px;color:var(--tag-d)}
+.revbtn>svg{transition:transform .3s}
+@media (hover:hover) and (pointer:fine){.revbtn:hover{transform:translateY(-2px);border-color:var(--ink);box-shadow:0 12px 28px -14px rgb(14 27 46 / .35)}.revbtn:hover>svg{transform:translateX(3px)}}
+#reviews{padding-top:40px}
+.revbtn{white-space:nowrap}
+@media(max-width:420px){.revbtn .rx{display:none}}
 .revs{display:grid;grid-template-columns:repeat(2,1fr);gap:28px}
 .rev{margin:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:32px;display:flex;flex-direction:column;gap:20px;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
 .rev .stars{display:flex;gap:4px;color:var(--tag)}
@@ -689,7 +696,7 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
 <nav class="nav" id="nav">
   <div class="wrap">
     <a class="logo" href="#top" aria-label="PriceWink home"><svg width="34" height="34" aria-hidden="true"><use href="#mark"/></svg><span><b>Price</b><span>Wink</span></span></a>
-    <div class="links"><a href="#grow">More jobs</a><a href="#websites">Websites</a><a href="/options/">Pricing</a><a href="#faq">FAQ</a></div>
+    <div class="links"><a href="#grow">More jobs</a><a href="#websites">Websites</a><a href="#reviews">Reviews</a><a href="/options/">Pricing</a><a href="#faq">FAQ</a></div>
     <a class="btn sm" href="#contact">Free preview</a>
   </div>
 </nav>
@@ -702,6 +709,7 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
       <h1><span class="vh">PriceWink: websites, Google profiles, Meta ads and automatic texting for service businesses. </span>Get found. <em class="s">Get booked.</em></h1>
       <p class="lead">We build your website, run your Facebook and Instagram ads, and text back every lead you miss, so new jobs keep coming in.</p>
       <div class="ctas"><a class="btn" href="#contact">See my free preview <svg width="18" height="18" aria-hidden="true"><use href="#arr"/></svg></a><a class="btn ghost" href="/options/">See plans</a></div>
+      <a class="revbtn" href="#reviews"><span class="rs" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 20 20"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg><svg width="16" height="16" viewBox="0 0 20 20"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg><svg width="16" height="16" viewBox="0 0 20 20"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg><svg width="16" height="16" viewBox="0 0 20 20"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg><svg width="16" height="16" viewBox="0 0 20 20"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg></span><span>5.0 on Google<span class="rx"> · Read reviews</span></span><svg width="16" height="16" aria-hidden="true"><use href="#arr"/></svg></a>
     </div>
 
     <div class="hstage duo" id="duo">
@@ -784,6 +792,17 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
   <span aria-hidden="true">Garage doors</span><span aria-hidden="true">Tree service</span><span aria-hidden="true">Gutters</span><span aria-hidden="true">Roofing</span><span aria-hidden="true">Christmas lighting</span><span aria-hidden="true">HVAC</span><span aria-hidden="true">Lawn care</span><span aria-hidden="true">Painting</span><span aria-hidden="true">Windows</span><span aria-hidden="true">Junk removal</span>
 </div></div>
 
+<!-- ================= REVIEWS ================= -->
+<section id="reviews">
+  <div class="wrap">
+    <div class="head rv"><h2>What clients say <em class="s">on Google.</em></h2></div>
+    <div class="revs">
+      <figure class="rev rv"><div class="stars" role="img" aria-label="5 out of 5 stars"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg></div><blockquote>“Great company to work with, go out of their way to help you.”</blockquote><figcaption><span class="av" aria-hidden="true">A</span><span><b>Allen Hodsden</b>Hodsden's Junk Removal</span></figcaption></figure>
+      <figure class="rev rv"><div class="stars" role="img" aria-label="5 out of 5 stars"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg></div><blockquote>“Good guy! Does what he says he will do and is very good at it! I would recommend 100 percent!!”</blockquote><figcaption><span class="av" aria-hidden="true">J</span><span><b>Justin Dunlap</b>ABC Fence Co</span></figcaption></figure>
+    </div>
+  </div>
+</section>
+
 <!-- ================= GET SEEN ================= -->
 <section id="grow">
   <div class="wrap">
@@ -820,17 +839,6 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
   </div>
 </section>
 
-
-<!-- ================= REVIEWS ================= -->
-<section id="reviews">
-  <div class="wrap">
-    <div class="head rv"><h2>What clients say <em class="s">on Google.</em></h2></div>
-    <div class="revs">
-      <figure class="rev rv"><div class="stars" role="img" aria-label="5 out of 5 stars"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg></div><blockquote>“Great company to work with, go out of their way to help you.”</blockquote><figcaption><span class="av" aria-hidden="true">A</span><span><b>Allen Hodsden</b>Hodsden's Junk Removal</span></figcaption></figure>
-      <figure class="rev rv"><div class="stars" role="img" aria-label="5 out of 5 stars"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z"/></svg></div><blockquote>“Good guy! Does what he says he will do and is very good at it! I would recommend 100 percent!!”</blockquote><figcaption><span class="av" aria-hidden="true">J</span><span><b>Justin Dunlap</b>ABC Fence Co</span></figcaption></figure>
-    </div>
-  </div>
-</section>
 
 <!-- ================= PRICING ================= -->
 <section class="pricing" id="pricing">
