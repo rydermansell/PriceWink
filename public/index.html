@@ -646,6 +646,15 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
 .alts a:active{background:var(--paper)}
 @media (hover:hover) and (pointer:fine){.alts a:hover{background:var(--paper)}.alts a:hover svg{transform:translateX(3px)}}
 .pricing .pgrid{align-items:center}
+
+/* real client sites in the Websites section */
+.phones.real .ph{display:block;text-decoration:none;color:inherit;position:relative}
+.phones.real .ph-scr{height:auto;aspect-ratio:480/1039;background:#fff}
+.phones.real .ph-scr img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.ph-cap{position:absolute;left:0;right:0;top:calc(100% + 16px);display:flex;flex-direction:column;align-items:center;text-align:center;font-size:var(--f-small);color:#9FB0C8;line-height:1.35}
+.ph-cap b{color:#fff;font-size:var(--f-body);font-family:var(--disp);letter-spacing:-.015em}
+.phones.real{padding-bottom:110px}
+@media(min-width:861px){.phones.real .ph:nth-child(1){transform:rotate(-5deg) translateY(24px)}.phones.real .ph:nth-child(2){transform:translateY(0);z-index:2}.phones.real .ph:nth-child(3){transform:rotate(5deg) translateY(24px)}}
 </style>
 </head>
 <body>
@@ -683,7 +692,7 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
     <div>
       <h1><span class="vh">PriceWink: websites, Google profiles, Meta ads and automatic texting for service businesses. </span>Get found. <em class="s">Get booked.</em></h1>
       <p class="lead">We build your website, run your Facebook and Instagram ads, and text back every lead you miss, so new jobs keep coming in.</p>
-      <div class="ctas"><a class="btn" href="#contact">See my free preview <svg width="18" height="18" aria-hidden="true"><use href="#arr"/></svg></a><a class="btn ghost" href="#grow">See how</a></div>
+      <div class="ctas"><a class="btn" href="#contact">See my free preview <svg width="18" height="18" aria-hidden="true"><use href="#arr"/></svg></a><a class="btn ghost" href="/options/">See plans</a></div>
     </div>
 
     <div class="hstage duo" id="duo">
@@ -794,41 +803,14 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
         </ul>
       </div>
     </div>
-    <div class="phones" aria-label="Example website designs">
-      <figure class="ph t-tree"><div class="ph-scr"><div class="ph-url">oakandiron.co</div><div class="ph-hero"><span class="ph-live"><i></i>Crews out 24/7</span><b>Big trees. Tight spots.</b><small>Removal, trimming and stump grinding.</small><span class="ph-btn">Get my price</span></div><div class="ph-svc"><span>Removal</span><span>Trimming</span><span>Stumps</span></div><div class="ph-q"><span>Your estimate</span><b>$475+</b></div></div></figure>
-      <figure class="ph t-glow"><div class="ph-scr"><div class="ph-url">glowlinelights.com</div><div class="ph-hero"><span class="ph-live"><i></i>Booking for the holidays</span><b>Light up the block.</b><small>Christmas lights, installed and taken down.</small><span class="ph-btn">Get my price</span></div><div class="ph-svc"><span>Roofline</span><span>Trees</span><span>Removal</span></div><div class="ph-q"><span>Your estimate</span><b>$650</b></div></div></figure>
-      <figure class="ph t-door"><div class="ph-scr"><div class="ph-url">ridgeviewdoors.com</div><div class="ph-hero"><span class="ph-live"><i></i>Open today</span><b>Garage doors done right.</b><small>Springs, openers and new doors.</small><span class="ph-btn">Get my price</span></div><div class="ph-svc"><span>Springs</span><span>New doors</span><span>Openers</span></div><div class="ph-q"><span>Your estimate</span><b>$1,950</b></div></div></figure>
-      <figure class="ph t-gut"><div class="ph-scr"><div class="ph-url">clearflowgutters.com</div><div class="ph-hero"><span class="ph-live"><i></i>Free estimates</span><b>Gutters that just work.</b><small>Cleaning, guards and new gutters.</small><span class="ph-btn">Get my price</span></div><div class="ph-svc"><span>Cleaning</span><span>Guards</span><span>Install</span></div><div class="ph-q"><span>Your estimate</span><b>$189</b></div></div></figure>
+    <div class="phones real" aria-label="Websites we've built for clients">
+      <a class="ph" href="https://www.hodsdensjunkremoval.com" target="_blank" rel="noopener"><div class="ph-scr"><img src="/demo/hodsden-junk.jpg" alt="Hodsden's Junk Removal website on a phone" width="480" height="1039" loading="lazy"></div><span class="ph-cap"><b>Hodsden's Junk Removal</b>Knoxville, TN</span></a>
+      <a class="ph" href="https://www.abcfenceco.com" target="_blank" rel="noopener"><div class="ph-scr"><img src="/demo/abc-fence.jpg" alt="ABC Fence Co website on a phone" width="480" height="1039" loading="lazy"></div><span class="ph-cap"><b>ABC Fence Co</b>East Tennessee</span></a>
+      <div class="ph"><div class="ph-scr"><img src="/demo/dm-electric.jpg" alt="DM Electric and Remodel website on a phone" width="480" height="1039" loading="lazy"></div><span class="ph-cap"><b>DM Electric &amp; Remodel</b>Knoxville, TN</span></div>
     </div>
-    <p class="note">Sample designs for fictional businesses, to show the range of what we build.</p>
   </div>
 </section>
 
-<!-- ================= OWNER SIDE ================= -->
-<section id="features">
-  <div class="wrap owner">
-    <div class="ostage rv">
-      <div class="phone"><i class="pwr"></i><div class="scr"><div class="sb"><span>9:41</span><span class="sbi"><svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg><svg width="15" height="11" viewBox="0 0 15 11"><path d="M7.5 2.2c2.2 0 4.2.9 5.7 2.3l1.1-1.1A9.6 9.6 0 0 0 7.5.6 9.6 9.6 0 0 0 .7 3.4l1.1 1.1a8 8 0 0 1 5.7-2.3zm0 3.2c1.3 0 2.5.5 3.4 1.3l1.1-1.1a6.4 6.4 0 0 0-9 0l1.1 1.1c.9-.8 2.1-1.3 3.4-1.3zm0 3.2c.5 0 .9.2 1.2.5L7.5 10.3 6.3 9.1c.3-.3.7-.5 1.2-.5z"/></svg><svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3.2" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="16" height="8" rx="2"/><rect x="22.6" y="4" width="1.6" height="4" rx=".8" opacity=".5"/></svg></span></div><div class="inbox" id="inbox">
-        <div class="ib-top"><small>Your bookings</small><b>This week</b></div>
-        <div class="row"><span class="av">JP</span><span class="who">Jordan P. <span class="new">New</span></span><span class="amt">$1,950<small>Thu 1pm</small></span><span class="what">Double door, insulated</span></div>
-        <div class="row"><span class="av">AM</span><span class="who">Alicia M.</span><span class="amt">$295<small>Wed 2pm</small></span><span class="what">Spring replacement</span></div>
-        <div class="row"><span class="av">TB</span><span class="who">Tyler B.</span><span class="amt">$425<small>Wed 9am</small></span><span class="what">Opener install</span></div>
-        <div class="row"><span class="av">RK</span><span class="who">Rhonda K.</span><span class="amt">$129<small>Tue 3pm</small></span><span class="what">Repair visit</span></div>
-        <div class="row"><span class="av">RK</span><span class="who">Rosa K.</span><span class="amt">$1,050<small>Mon 8am</small></span><span class="what">Single door</span></div>
-      </div></div></div>
-    </div>
-    <div>
-      <div class="head rv" style="margin-bottom:0"><h2>Every new job lands <em class="s">right on your phone.</em></h2>
-        <p class="lead">New leads and bookings land on your phone. We run the rest.</p></div>
-      <ul class="feats rv">
-        <li><b>Missed-call text-back</b><span>Every missed caller gets a text right away.</span></li>
-        <li><b>Review requests</b><span>Happy customers get a text after the job.</span></li>
-        <li><b>See what’s working</b><span>Know if each job came from Google or ads.</span></li>
-        <li><b>Set up for you</b><span>We build it, run it and update it.</span></li>
-      </ul>
-    </div>
-  </div>
-</section>
 
 <!-- ================= PRICING ================= -->
 <section class="pricing" id="pricing">
@@ -904,30 +886,20 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
   <div class="wrap contact">
     <div class="rv">
       <h2 style="margin-top:16px">Let’s win you <em class="s">more jobs.</em></h2>
-      <p class="lead" style="margin-top:18px">Tell us about your business. We’ll reply <b style="color:#fff">within 24 hours</b> with a free preview built for you.</p>
+      <p class="lead" style="margin-top:18px">Tell us about your business. I’ll text you <b style="color:#fff">within 24 hours</b> with a free preview built for you.</p>
       <p class="alt">Rather talk? Call or text <a href="tel:+18653210398">(865) 321-0398</a><br>or email <a href="mailto:rj@getpricewink.com">rj@getpricewink.com</a></p>
     </div>
     <form class="dform rv" id="demo-form" name="demo" novalidate>
-      <div class="dgrid">
-        <label for="d-name">Your name<input id="d-name" name="name" autocomplete="name" required></label>
-        <label for="d-biz">Business name<input id="d-biz" name="business" autocomplete="organization" required></label>
-        <label for="d-email">Email<input id="d-email" name="email" type="email" autocomplete="email" required></label>
-        <label for="d-phone"><span>Phone <small>(optional)</small></span><input id="d-phone" name="phone" type="tel" autocomplete="tel"></label>
-      </div>
-      <label for="d-type">What kind of business?<input id="d-type" name="type" placeholder="Garage doors, tree service…"></label>
-      <label for="d-want">What are you interested in?
-        <select id="d-want" name="interest"><option>Getting more jobs</option><option>Showing up on Google</option><option>A new website</option><option>Facebook and Instagram ads</option><option>Texting back missed calls</option><option>Not sure yet</option></select>
-      </label>
-      <label for="d-time">Best time to reach you
-        <select id="d-time" name="best_time"><option>Anytime</option><option>Mornings</option><option>Afternoons</option><option>Evenings</option></select>
-      </label>
+      <label for="d-biz">Business name<input id="d-biz" name="business" autocomplete="organization" placeholder="Smith's Junk Removal" required></label>
+      <label for="d-type">Town<input id="d-type" name="type" autocomplete="address-level2" placeholder="Knoxville"></label>
+      <label for="d-phone">Cell number<input id="d-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(865) 555-0123" required></label>
       <input type="text" name="website_url" id="d-hp" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
       <p class="derr" id="d-err" hidden></p>
       <button class="btn yel" type="submit" id="d-submit">See my free preview</button>
-      <p class="dconsent">By sending this, you agree we can contact you by email, phone or text about PriceWink. See our <a href="#privacy" data-legal>privacy policy</a>.</p>
+      <p class="dconsent">By sending this, you agree to get texts from PriceWink about your preview. Msg &amp; data rates may apply. Reply STOP to opt out. See our <a href="#privacy" data-legal>privacy policy</a>.</p>
       <div class="dsent" id="d-sent" hidden>
         <svg width="26" height="26" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#0E1B2E"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div><b>Request received.</b><br>We’ll email you within 24 hours to set up your free demo.</div>
+        <div><b>Got it.</b><br>I’ll text you within 24 hours with your free preview.</div>
       </div>
     </form>
   </div>
@@ -1032,8 +1004,7 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
   if('IntersectionObserver' in window && !RM){
     const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} }),{threshold:.12,rootMargin:'0px 0px -40px 0px'});
     $$('.rv').forEach(el=>io.observe(el));
-    const ib=$('#inbox'); const io2=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ ib.classList.add('seen'); io2.disconnect(); } }),{threshold:.3}); io2.observe(ib);
-  } else { $$('.rv').forEach(el=>el.classList.add('in')); $('#inbox').classList.add('seen'); }
+  } else { $$('.rv').forEach(el=>el.classList.add('in')); }
 
   // ---------- hero: two floating phones (client site + Facebook ad) ----------
   const duo=$('#duo'), sp=$('#sitePhone'), shots=$$('#sitePhone .shot'), nm=$('#siteName'), notif=$('#notif');
@@ -1057,16 +1028,15 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
     const err=$('#d-err'), btn=$('#d-submit'), v=id=>$(id).value.trim();
     const fail=msg=>{ err.textContent=msg; err.hidden=false; };
     err.hidden=true;
-    if(!v('#d-name')) return fail('Add your name so we know who to ask for.');
     if(!v('#d-biz')) return fail('Add your business name.');
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('#d-email'))) return fail('Enter a valid email, like you@yourbusiness.com.');
+    if(v('#d-phone').replace(/\D/g,'').length<10) return fail('Add your 10-digit cell number.');
     if(v('#d-hp')) return;
     btn.disabled=true; btn.textContent='Sending…';
     try{
-      const body=Object.assign({action:'demo_request',page:location.href},Object.fromEntries(new FormData(dform)));
+      const f=Object.fromEntries(new FormData(dform)); const body=Object.assign({action:'demo_request',page:location.href,name:f.business+' (owner)',email:'site@getpricewink.com',interest:'Free preview (homepage)',best_time:'Text me'},f);
       const r=await fetch(DEMO_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
       const j=await r.json(); if(!j.ok) throw new Error(j.error||'send failed');
-      [...dform.querySelectorAll('.dgrid, label, .btn, .dconsent')].forEach(x=>x.hidden=true);
+      [...dform.querySelectorAll('label, .btn, .dconsent')].forEach(x=>x.hidden=true);
       $('#d-sent').hidden=false;
     }catch(_){ btn.disabled=false; btn.textContent='See my free preview'; fail('Your request couldn’t be sent. Please email rj@getpricewink.com instead.'); }
   });
