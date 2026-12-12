@@ -30,14 +30,14 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Inter+Tight:wght@500;600;700;800&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* PriceWink. One idea, everywhere: it all happens on a phone, and the price arrives as a yellow tag.
    Calm paper + ink so the clients' colorful designs are what pop. */
 :root{
   --paper:#F2F2EF; --paper2:#E8E7E2; --card:#FBFBF9; --ink:#0E1B2E; --ink2:#22324A; --body:#3A4556; --muted:#5C6370;
   --line:rgb(14 27 46 / .13); --tag:#FFC933; --tag-d:#E0A800; --tag-ink:#1A1400; --ok:#0E1B2E;
-  --disp:"Bricolage Grotesque",system-ui,sans-serif; --serif:var(--disp); --f:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --disp:"Inter Tight",system-ui,-apple-system,sans-serif;--logo:"Bricolage Grotesque",system-ui,sans-serif; --serif:var(--disp); --f:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
   --r:22px; --ink-tint:#55657D; --r-btn:6px;
   --f-hero:clamp(2.9rem,8.4vw,5rem); --f-head:clamp(2rem,5.2vw,3.3rem); --f-body:1.0625rem; --f-small:.8125rem;
 }
@@ -54,7 +54,7 @@ button{font:inherit;color:inherit}
 ::selection{background:rgba(255,201,51,.5);color:var(--ink)}
 input,textarea{caret-color:var(--ink)}
 .wrap{max-width:1160px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-left,0px))}
-h1,h2,h3{font-family:var(--disp);color:var(--ink);margin:0;letter-spacing:-.03em;font-weight:800;text-wrap:balance}
+h1,h2,h3{font-family:var(--disp);color:var(--ink);margin:0;letter-spacing:-.035em;font-weight:700;text-wrap:balance}
 h2{font-size:var(--f-head);line-height:1}
 h3{font-size:var(--f-body);line-height:1.2;letter-spacing:-.015em;font-weight:700}
 p{margin:0;text-wrap:pretty}
@@ -90,7 +90,7 @@ section{padding:100px 0}
 .nav{position:sticky;top:0;z-index:40;background:rgba(242,242,239,.86);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:border-color .3s;padding-top:env(safe-area-inset-top,0px)}
 .nav.line{border-bottom-color:var(--line)}
 .nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px}
-.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-family:var(--disp);font-size:1.35rem;letter-spacing:-.03em}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-family:var(--logo);font-size:1.35rem;letter-spacing:-.03em}
 .logo b{font-weight:800}.logo span{font-weight:500}
 .links{display:flex;gap:30px;font-weight:500;font-size:var(--f-body);margin-left:auto;margin-right:8px}
 .links a{text-decoration:none;color:var(--body)}.links a:hover{color:var(--ink)}

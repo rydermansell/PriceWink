@@ -30,14 +30,14 @@ fbq('init','2403768880473754');fbq('track','PageView');
 <script>document.documentElement.classList.add('js')</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Inter+Tight:wght@500;600;700;800&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* Same system as getpricewink.com: calm paper + ink, the price arrives as a yellow tag.
    Four sizes only: --f-hero, --f-head, --f-body, --f-small. */
 :root{
   --paper:#F2F2EF; --paper2:#E8E7E2; --card:#FBFBF9; --ink:#0E1B2E; --ink2:#1B2B42; --body:#3A4556; --muted:#5C6370; --ink-tint:#55657D;
   --line:rgb(14 27 46 / .13); --tag:#FFC933; --tag-d:#E0A800; --tag-ink:#1A1400;
-  --disp:"Bricolage Grotesque",system-ui,sans-serif; --f:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --disp:"Inter Tight",system-ui,-apple-system,sans-serif;--logo:"Bricolage Grotesque",system-ui,sans-serif; --f:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-hero:clamp(2.6rem,7.4vw,4.6rem); --f-head:clamp(1.9rem,4.6vw,2.9rem); --f-body:1.0625rem; --f-small:.8125rem;
   --r:22px; --r-btn:6px; --gap-1:16px; --gap-2:32px;
   --ease-out:cubic-bezier(0.23,1,0.32,1); --ease-in-out:cubic-bezier(0.77,0,0.175,1);
@@ -55,7 +55,7 @@ button,input{font:inherit;color:inherit}
 input{caret-color:var(--ink);accent-color:var(--ink)}
 button,a,label{touch-action:manipulation}
 .wrap{max-width:1160px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-left,0px))}
-h1,h2,h3{font-family:var(--disp);color:var(--ink);margin:0;letter-spacing:-.03em;font-weight:800;text-wrap:balance}
+h1,h2,h3{font-family:var(--disp);color:var(--ink);margin:0;letter-spacing:-.035em;font-weight:700;text-wrap:balance}
 h1{font-size:var(--f-hero);line-height:.96}
 h2{font-size:var(--f-head);line-height:1.02}
 h3{font-size:var(--f-body);line-height:1.2;letter-spacing:-.015em;font-weight:700}
@@ -84,7 +84,7 @@ section{padding:clamp(64px,9vw,104px) 0}
 .nav{position:sticky;top:0;z-index:40;background:rgba(242,242,239,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:border-color .3s;padding-top:env(safe-area-inset-top,0px)}
 .nav.line{border-bottom-color:var(--line)}
 .nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px}
-.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-family:var(--disp);font-size:var(--f-body);letter-spacing:-.03em}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-family:var(--logo);font-size:var(--f-body);letter-spacing:-.03em}
 .logo b{font-weight:800}.logo span span{font-weight:500}
 .links{display:flex;gap:30px;font-weight:500;margin-left:auto;margin-right:8px}
 .links a{text-decoration:none;color:var(--body);transition:color .2s}.links a:hover{color:var(--ink)}
