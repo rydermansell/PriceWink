@@ -658,12 +658,12 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
       <figure class="fl fl-site">
         <button class="phone" id="sitePhone" type="button" aria-label="Show the next client website"><i class="pwr"></i>
           <span class="scr">
-            <img class="shot on" src="/demo/abc-fence.jpg" alt="ABC Fence Co website on a phone" width="480" height="1039">
-            <img class="shot" src="/demo/hodsden-junk.jpg" alt="Hodsden's Junk Removal website on a phone" width="480" height="1039" loading="lazy">
+            <img class="shot on" src="/demo/hodsden-junk.jpg" alt="Hodsden's Junk Removal website on a phone" width="480" height="1039">
+            <img class="shot" src="/demo/abc-fence.jpg" alt="ABC Fence Co website on a phone" width="480" height="1039" loading="lazy">
             <img class="shot" src="/demo/dm-electric.jpg" alt="DM Electric and Remodel website on a phone" width="480" height="1039" loading="lazy">
           </span>
         </button>
-        <figcaption><b id="siteName">ABC Fence Co</b><span>Your website</span></figcaption>
+        <figcaption><b id="siteName">Hodsden's Junk Removal</b><span>Your website</span></figcaption>
         <span class="gs" aria-hidden="true"></span>
       </figure>
       <figure class="fl fl-ad">
@@ -984,7 +984,7 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
 
   // ---------- hero: two floating phones (client site + Facebook ad) ----------
   const duo=$('#duo'), sp=$('#sitePhone'), shots=$$('#sitePhone .shot'), nm=$('#siteName'), notif=$('#notif');
-  const names=['ABC Fence Co','Hodsden\'s Junk Removal','DM Electric & Remodel'];
+  const names=['Hodsden\'s Junk Removal','ABC Fence Co','DM Electric & Remodel'];
   let si=0;
   sp.addEventListener('click',()=>{ shots[si].classList.remove('on'); si=(si+1)%shots.length; shots[si].classList.add('on'); nm.textContent=names[si]; });
   setTimeout(()=>notif.classList.add('on'),RM?0:1600);
