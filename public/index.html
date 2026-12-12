@@ -581,28 +581,32 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
 .duo .shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;filter:blur(5px);transition:opacity .45s var(--ease-out,ease),filter .45s ease}
 .duo .shot.on{opacity:1;filter:none}
 .duo .fl-site .phone:active{scale:.98}
-/* ad phone: a feed with your sponsored post */
-.feed{display:flex!important;flex-direction:column;background:#F0F2F5!important;font-family:var(--f);overflow:hidden}
-.fd-top{display:flex;justify-content:space-between;align-items:center;background:#fff;padding:40px 14px 8px;border-bottom:1px solid #E4E6EB}
-.fd-top b{font-family:var(--disp);font-size:var(--f-body);color:#1B2B42;letter-spacing:-.02em}
-.fd-top span{width:22px;height:22px;border-radius:50%;background:#E4E6EB}
-.post{background:#fff;margin-top:6px;display:flex;flex-direction:column}
-.p-head{display:flex;align-items:center;gap:8px;padding:9px 10px 6px}
-.p-av{flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:var(--f-small);font-weight:700}
-.p-head b{display:block;font-size:var(--f-small);color:#050505;line-height:1.2}.p-head small{display:block;font-size:var(--f-small);color:#65676B;line-height:1.2}
-.p-txt{font-size:var(--f-small);color:#050505;line-height:1.35;padding:0 10px 8px}
-.p-img{aspect-ratio:5/4;background:linear-gradient(150deg in oklch,#24364F,#0E1B2E 70%);color:#fff;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding:14px;position:relative;overflow:hidden}
-.p-img::before{content:"";position:absolute;right:-26px;top:-26px;width:42%;aspect-ratio:1;height:auto;border-radius:50%;background:var(--tag);opacity:.95}
-.p-img b{position:relative;font-family:var(--disp);font-size:var(--f-head);line-height:.95;letter-spacing:-.03em}
-.p-img span{position:relative;font-size:var(--f-small);color:#C9D3E2}
-.p-cta{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:#F7F8FA;font-size:var(--f-small);font-weight:600;color:#050505;line-height:1.25}
-.p-cta small{display:block;font-weight:400;color:#65676B;text-transform:lowercase}
-.p-btn{flex:none;background:#E4E6EB;border-radius:6px;padding:6px 10px;font-weight:600}
-.p-react{display:flex;justify-content:space-between;padding:7px 10px;font-size:var(--f-small);color:#65676B}
-.ghost-post .p-av.g{background:#E4E6EB}.ghost-post i{display:block;width:80px;height:7px;border-radius:4px;background:#E4E6EB;margin:3px 0}
-.ghost-post .p-img.g{background:#E4E6EB}.ghost-post .p-img.g::before{display:none}
+/* ad phone: a real-looking feed with a sponsored post */
+.feed{display:flex!important;flex-direction:column;background:#fff!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;overflow:hidden;color:#050505}
+.feed .sb{position:static;height:34px;padding:2px 18px 0 26px;font-size:.72rem;color:#050505}
+.fb-bar{border-bottom:1px solid #E4E6EB;padding:2px 10px 6px}
+.fb-tabs{display:flex;justify-content:space-between;color:#65676B}.fb-tabs svg:first-child{color:#1877F2}
+.post{display:flex;flex-direction:column;border-top:6px solid #C9CCD1}
+.p-head{display:flex;align-items:center;gap:7px;padding:8px 9px 5px}
+.p-av{flex:none;width:28px;height:28px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.p-who{flex:1;min-width:0}
+.p-who b{display:block;font-size:.72rem;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-who small{display:flex;align-items:center;gap:3px;font-size:.64rem;color:#65676B;line-height:1.3}
+.p-x{color:#65676B;font-weight:700;letter-spacing:1px;font-size:.72rem}
+.p-txt{font-size:.68rem;line-height:1.35;margin:0 9px 7px;padding:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.p-txt span{color:#65676B}
+.p-photo{display:block;width:100%;aspect-ratio:1/1;height:auto;object-fit:cover;border-radius:0}
+.p-cta{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;background:#F0F2F5;font-size:.7rem;font-weight:600;line-height:1.25}
+.p-cta small{display:block;font-size:.58rem;font-weight:400;color:#65676B;letter-spacing:.01em}
+.p-cta>span:first-child{min-width:0;overflow:hidden}.p-cta>span:first-child,.p-cta small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.feed>*{max-width:100%}.feed{width:100%}
+.p-btn{flex:none;background:#E2E5E9;border-radius:6px;padding:6px 10px;font-size:.68rem;font-weight:600}
+.p-react{display:flex;justify-content:space-between;align-items:center;padding:6px 9px;font-size:.64rem;color:#65676B}
+.p-emo{display:flex;align-items:center}.p-emo svg{border:1.5px solid #fff;border-radius:50%;box-sizing:content-box}.p-emo svg+svg{margin-left:-4px}.p-emo i{font-style:normal;margin-left:4px}
+.p-acts{display:flex;justify-content:space-around;border-top:1px solid #E4E6EB;margin:0 9px;padding:5px 0 8px;font-size:.66rem;font-weight:600;color:#65676B}
+.p-acts span{display:flex;align-items:center;gap:4px}.p-acts svg{width:15px;height:15px}
 .duo .scr{--f-head:1.6rem}
-.duo .notif{right:auto;left:calc(50% + 40px);bottom:auto;top:430px;z-index:3}
+.duo .notif{right:auto;left:calc(50% + 70px);bottom:auto;top:-6px;z-index:3}
 @media(max-width:900px){.duo{min-height:0;padding:10px 0 20px}}
 @media(max-width:560px){
   .duo .phone{width:min(168px,42vw);padding:6px;border-radius:30px}
@@ -610,7 +614,7 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
   .duo .phone::before{width:46px;height:13px;margin-left:-23px;top:11px}
   .duo .fl-site{margin-right:-18px}.duo .fl-ad{margin-top:44px}
   .duo .gs{width:130px;margin-left:-65px}
-  .fd-top{padding:26px 10px 6px}
+  .feed>*{zoom:.72}
   .duo .notif{display:none}
   .duo::before{width:300px;height:300px;left:50%;top:40%}
 }
@@ -669,16 +673,17 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
       </figure>
       <figure class="fl fl-ad">
         <div class="phone"><i class="pwr"></i>
-          <div class="scr feed" aria-label="Example Facebook ad for your business">
-            <div class="fd-top"><b>Feed</b><span></span></div>
+          <div class="scr feed" aria-label="Example Facebook ad for Hodsden's Junk Removal">
+            <div class="sb"><span>9:41</span><span class="sbi"><svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg><svg width="15" height="11" viewBox="0 0 15 11"><path d="M7.5 2.2c2.2 0 4.2.9 5.7 2.3l1.1-1.1A9.6 9.6 0 0 0 7.5.6 9.6 9.6 0 0 0 .7 3.4l1.1 1.1a8 8 0 0 1 5.7-2.3zm0 3.2c1.3 0 2.5.5 3.4 1.3l1.1-1.1a6.4 6.4 0 0 0-9 0l1.1 1.1c.9-.8 2.1-1.3 3.4-1.3zm0 3.2c.5 0 .9.2 1.2.5L7.5 10.3 6.3 9.1c.3-.3.7-.5 1.2-.5z"/></svg><svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3.2" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="16" height="8" rx="2"/><rect x="22.6" y="4" width="1.6" height="4" rx=".8" opacity=".5"/></svg></span></div>
+            <div class="fb-bar"><span class="fb-tabs"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 6h13v12H3zM16 10l5-3v10l-5-3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
             <div class="post">
-              <div class="p-head"><span class="p-av">Y</span><span><b>Your Business</b><small>Sponsored</small></span></div>
-              <p class="p-txt">Spring snapped? We can fix it today. Free estimates in Knoxville.</p>
-              <div class="p-img"><b>Fixed today.</b><span>Free estimates this week</span></div>
-              <div class="p-cta"><span><small>yourbusiness.com</small>Book a free estimate</span><span class="p-btn">Get quote</span></div>
-              <div class="p-react"><span>128 likes</span><span>14 comments</span></div>
+              <div class="p-head"><img class="p-av" src="/img/ad-avatar.jpg" alt="" width="240" height="240"><span class="p-who"><b>Hodsden's Junk Removal</b><small>Sponsored · <svg viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M1 6h10M6 1c-1.8 1.6-1.8 8.4 0 10M6 1c1.8 1.6 1.8 8.4 0 10" fill="none" stroke="currentColor" stroke-width="1"/></svg></small></span><span class="p-x">···</span></div>
+              <p class="p-txt">Garage, basement or the whole house, we haul it all. Same-week pickups around Knoxville. Send a photo for a free quote. <span>See more</span></p>
+              <img class="p-photo" src="/img/ad-trailer.jpg" alt="A trailer loaded with old wood and debris" width="600" height="598" loading="lazy">
+              <div class="p-cta"><span><small>HODSDENSJUNKREMOVAL.COM</small>Get a free quote today</span><span class="p-btn">Get quote</span></div>
+              <div class="p-react"><span class="p-emo"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#1877F2"/><path d="M4.6 7.4h1.6v4.2H4.6zM7 11.6V7.3l1.7-2.8c.4-.6 1.2-.3 1.1.4l-.3 1.9h1.9c.6 0 1 .5.9 1.1l-.6 2.8c-.1.5-.5.9-1 .9z" fill="#fff"/></svg><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#F33E58"/><path d="M8 11.6S4.4 9.4 4.4 7.1c0-1.1.8-1.9 1.8-1.9.8 0 1.4.5 1.8 1 .4-.5 1-1 1.8-1 1 0 1.8.8 1.8 1.9 0 2.3-3.6 4.5-3.6 4.5z" fill="#fff"/></svg><i>86</i></span><span>12 comments</span></div>
+              <div class="p-acts"><span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 10v10H4V10zM7 10l4-7c1 0 2 1 2 2.4L12.5 9H19a2 2 0 0 1 2 2.3l-1.2 6.8A2 2 0 0 1 17.8 20H7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Like</span><span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Comment</span><span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14 5l7 7-7 7M21 12H9a6 6 0 0 0-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Share</span></div>
             </div>
-            <div class="post ghost-post"><div class="p-head"><span class="p-av g"></span><span><i></i><i></i></span></div><div class="p-img g"></div></div>
           </div>
         </div>
         <figcaption><b>Facebook and Instagram ads</b><span>We run them for you</span></figcaption>
