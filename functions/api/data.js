@@ -8,7 +8,7 @@ export async function onRequestGet({ env }) {
     plan: PLAN,
     items,
     summary: summarize(items, stripe),
-    stripe: { configured: stripe.configured, error: stripe.error || null, charges: (stripe.charges || []).filter((c) => c.status === 'succeeded' && c.amount > 0).map((c) => ({ id: c.id, amount: c.amount, created: c.created, name: c.name, email: c.email })) },
+    stripe: { configured: stripe.configured, error: stripe.error || null, charges: (stripe.charges || []).filter((c) => c.status === 'succeeded' && c.amount > 0).map((c) => ({ id: c.id, amount: c.amount, gross: c.gross, fee: c.fee, created: c.created, name: c.name, email: c.email })) },
     calendar,
   });
 }

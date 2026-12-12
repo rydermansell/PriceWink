@@ -142,6 +142,7 @@ function render() {
   countUp($('m-total'), s.thisMonth);
   const ch = $('m-change'); ch.replaceChildren();
   ch.append(h('span', s.change >= 0 ? 'up' : 'dn', (s.change < 0 ? '−' : '+') + money(Math.abs(s.change))), document.createTextNode(' vs ' + s.lastLabel));
+  if (s.stripe && s.stripe.feesThisMonth > 0) ch.append(document.createTextNode(' · after ' + money(s.stripe.feesThisMonth) + ' in Stripe fees' + (s.stripe.feesExact ? '' : ' (est.)')));
   $('m-goal').textContent = money(s.goal);
   $('m-pct').textContent = s.goalPct + '%';
   requestAnimationFrame(() => { $('m-bar').style.width = Math.min(100, Math.max(0, s.goalPct)) + '%'; });
