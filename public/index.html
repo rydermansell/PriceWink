@@ -623,6 +623,11 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
 .p-acts{display:flex;justify-content:space-around;border-top:1px solid #E4E6EB;margin:0 9px;padding:5px 0 8px;font-size:.66rem;font-weight:600;color:#65676B}
 .p-acts span{display:flex;align-items:center;gap:4px}.p-acts svg{width:15px;height:15px}
 .duo .scr{--f-head:1.6rem}
+/* keep the home bar below the feed's action row, and size it to the phone */
+.duo .scr::before{width:38%;margin-left:-19%;height:4px;bottom:6px;opacity:.8}
+.feed{padding-bottom:20px}
+.feed .post{flex:1 1 auto;min-height:0}
+.feed .p-photo{flex:1 1 0;min-height:0;aspect-ratio:auto}
 .duo .notif{right:auto;left:calc(50% + 70px);bottom:auto;top:-6px;z-index:3}
 @media(max-width:900px){.duo{min-height:0;padding:10px 0 20px}}
 @media(max-width:560px){
@@ -632,6 +637,8 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
   .duo .fl-site{margin-right:-18px}.duo .fl-ad{margin-top:44px}
   .duo .gs{width:130px;margin-left:-65px}
   .feed>*{zoom:.72}
+  .duo .scr::before{height:3px;bottom:4px}
+  .feed{padding-bottom:13px}
   .duo .notif{display:none}
   .duo::before{width:300px;height:300px;left:50%;top:40%}
 }
