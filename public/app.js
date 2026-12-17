@@ -8,13 +8,14 @@ const OUTCOMES = [
   ['voicemail', 'Voicemail', 'voicemail', 't-gray'],
   ['callback', 'Call back', 'clock', 't-orange'],
   ['sent', 'Sent preview', 'send', 't-blue'],
+  ['info', 'Sent info', 'msg', 't-blue'],
   ['interested', 'Interested', 'flame', 't-y'],
   ['won', 'Signed up', 'trophy', 't-green'],
   ['no', 'Not interested', 'ban', 't-red'],
 ];
 const OUT = Object.fromEntries(OUTCOMES.map((o) => [o[0], o]));
-const REACHED = new Set(['callback', 'sent', 'interested', 'won', 'no']);
-const FOLLOW = new Set(['sent', 'interested', 'callback']);
+const REACHED = new Set(['callback', 'sent', 'info', 'interested', 'won', 'no']);
+const FOLLOW = new Set(['sent', 'info', 'interested', 'callback']);
 const RETRY = new Set(['noanswer', 'voicemail']);
 const SITE = { none: ['No website', 't-red'], facebook: ['Facebook only', 't-orange'], weak: ['Weak site', 't-y'], site: ['Has website', 't-gray'], '': ['Website?', 't-gray'] };
 const ADS = { broken: ['Ads broken', 't-red'], none: ['No ads', 't-orange'], boosting: ['Only boosting', 't-y'], stopped: ['Ads stopped', 't-y'], running: ['Ads running', 't-gray'], '': ['Ads?', 't-gray'] };
@@ -42,7 +43,7 @@ const fitOf = (l) => { const m = String(l.tip || '').match(/^Fit (\d+)\/10/); re
 const tipBody = (l) => String(l.tip || '').replace(/^Fit \d+\/10( so far)?( \([^)]*\))?\.\s*/, '');
 const siteGroup = (s) => (s === 'none' || s === 'facebook') ? 'nosite' : s === 'weak' ? 'weak' : s === 'site' ? 'site' : '';
 // Follow-up timing: how many days after the last touch each status comes back up.
-const DUE_AFTER = { sent: 3, interested: 2, callback: 1, voicemail: 2, noanswer: 2 };
+const DUE_AFTER = { sent: 3, info: 2, interested: 2, callback: 1, voicemail: 2, noanswer: 2 };
 const dueIn = (l) => { const n = DUE_AFTER[l.status || '']; if (n == null) return null; const d = daysSince(l.updatedAt); return d == null ? 0 : n - d; };
 const isDue = (l) => { const x = dueIn(l); return x != null && x <= 0; };
 const DEFAULT_PREVIEW = 'https://www.getpricewink.com';
@@ -408,11 +409,12 @@ function textFor(l) {
   const hi = 'Hi' + (l.first ? ' ' + l.first : '') + ', ';
   const n = l.name || 'your business';
   if (targetOf(l) === 'ads') {
-    if (st === 'sent' || st === 'interested') return hi + 'it’s Ryder. Just following up on your Facebook ads for ' + n + '. Want me to go ahead and fix your targeting?';
+    if (st === 'sent' || st === 'info' || st === 'interested') return hi + 'it’s Ryder. Just following up on your Facebook ads for ' + n + '. Want me to go ahead and fix your targeting?';
     if (st === 'callback') return hi + 'it’s Ryder, about your Facebook ads for ' + n + '. Is now a good time for a quick call?';
     if (l.ads === 'broken') return hi + 'this is Ryder. I tried calling earlier. Your Facebook ad for ' + n + ' is showing up way outside your area, it showed up for me in Tennessee. Just wanted to give you a heads up. I can fix it for you for free if you want.';
     return hi + 'this is Ryder. I tried calling earlier about getting ' + n + ' more jobs from Facebook. OK if I send you a quick idea?';
   }
+  if (st === 'info') return hi + 'it’s Ryder. Just following up on the info I sent over for ' + n + '. Any questions I can answer?';
   if (st === 'sent' || st === 'interested') return hi + 'it’s Ryder. Just following up on the preview site I built for ' + n + '. Did you get a chance to look? I can have it live with your real prices in a few days.';
   if (st === 'callback') return hi + 'it’s Ryder following up about the website for ' + n + '. Is now a good time for a quick call, or is there a better time today?';
   return hi + 'this is Ryder, I’m local here in Knoxville. I tried calling earlier. I put together a free preview of a website for ' + n + ' where customers can get a price and book a time. OK if I text it over?';
@@ -443,7 +445,7 @@ function renderLeads() {
   const q = query.trim().toLowerCase();
   let list = state.items.leads.filter((l) => q ? [l.name, l.trade, l.town, l.owner].join(' ').toLowerCase().includes(q) : leadFilter === 'due' ? isDue(l) : (leadFilter === 'all' || bucket(l) === leadFilter));
   if (siteFilter) list = list.filter((l) => siteGroup(l.site) === siteFilter);
-  const rank = { interested: 0, callback: 1, sent: 2, voicemail: 3, noanswer: 4, won: 5, no: 6 };
+  const rank = { interested: 0, callback: 1, sent: 2, info: 2, voicemail: 3, noanswer: 4, won: 5, no: 6 };
   list.sort((a, b) => {
     if (leadFilter === 'due' && !q) return ((rank[a.status] ?? 9) - (rank[b.status] ?? 9)) || ((dueIn(a) ?? 0) - (dueIn(b) ?? 0));
     if (leadFilter === 'todo' && !q) return ((fitOf(b) ?? -1) - (fitOf(a) ?? -1)) || ((a.order || 0) - (b.order || 0));
@@ -497,7 +499,7 @@ function leadActions(l, inSheet) {
 function renderHot(leads) {
   const el = $('hot'); el.replaceChildren();
   const list = leads.filter((l) => FOLLOW.has(l.status || '')).map((l) => ({ l, d: daysSince(l.updatedAt) ?? 99, due: isDue(l) }))
-    .sort((a, b) => (b.due - a.due) || ({ interested: 0, callback: 1, sent: 2 }[a.l.status] - { interested: 0, callback: 1, sent: 2 }[b.l.status]) || b.d - a.d).slice(0, 6);
+    .sort((a, b) => (b.due - a.due) || ({ interested: 0, callback: 1, sent: 2, info: 2 }[a.l.status] - { interested: 0, callback: 1, sent: 2, info: 2 }[b.l.status]) || b.d - a.d).slice(0, 6);
   if (!list.length) { el.append(h('li', 'empty', 'Nobody waiting on you. Nice.')); return; }
   for (const { l, d } of list) {
     const li = h('li', 'row clickable');
@@ -811,7 +813,7 @@ function openLead(l) {
     if (inPipe) { openDeal(inPipe); return; }
     closeSheet();
     const st = l.status || '';
-    save('deals', l.id, { name: l.name, trade: l.trade || '', area: l.town || '', stage: st === 'sent' ? 'Demo sent' : st === 'interested' ? 'Deciding' : 'Pitched', setup: PLAN.SETUP, monthly: PLAN.MONTHLY, lastTouch: dayKey(Date.now()), next: '', note: '' }, l.name + ' added to pipeline');
+    save('deals', l.id, { name: l.name, trade: l.trade || '', area: l.town || '', stage: st === 'sent' ? 'Demo sent' : st === 'info' ? 'Pitched' : st === 'interested' ? 'Deciding' : 'Pitched', setup: PLAN.SETUP, monthly: PLAN.MONTHLY, lastTouch: dayKey(Date.now()), next: '', note: '' }, l.name + ' added to pipeline');
   };
   extra.push(pb);
   openSheet({

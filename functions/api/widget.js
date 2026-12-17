@@ -38,7 +38,7 @@ export async function onRequestGet({ request, env }) {
   const curKey = `${now.y}-${String(now.mo).padStart(2, '0')}`;
   const prevKey = now.mo === 1 ? `${now.y - 1}-12` : `${now.y}-${String(now.mo - 1).padStart(2, '0')}`;
   const cur = daily(items, stripe, curKey, now.d), prev = daily(items, stripe, prevKey);
-  const followUps = items.leads.filter((l) => ['sent', 'interested', 'callback'].includes(l.status)).length;
+  const followUps = items.leads.filter((l) => ['sent', 'info', 'interested', 'callback'].includes(l.status)).length;
   return json({
     monthLabel: s.monthLabel, thisMonth: s.thisMonth, lastMonth: s.lastMonth, goal: s.goal, goalPct: s.goalPct,
     label: 'Monthly revenue', lastLabel: s.lastLabel, spark: s.months.map((m) => m.total), activeClients: s.activeClients, mrr: s.mrr, coldDeals: s.coldDeals, callsToday, followUps, daily: cur.points, daysInMonth: cur.days, lastDaily: prev.points,
