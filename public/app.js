@@ -337,9 +337,9 @@ function adsScript(l) {
   const st = l.status || '';
   const n = l.name || 'your business';
   const who = l.first ? 'Hey, is this ' + l.first + '?' : 'Hey, is this the owner?';
-  const me = ' This is Ryder. I run Facebook ads for service businesses.';
+  const me = ' This is Ryder.';
   const trade = l.trade ? String(l.trade).toLowerCase() : 'companies';
-  const PITCH = { h: 'Pitch', t: 'That’s what I do. I set up and run Facebook ads for service businesses. The right area, real photos and videos of your jobs, and ads that send people straight to your Messenger, so they’re messaging you instead of filling out a form. I’m running them for a land clearing company right now and he’s getting conversations for about $3 each.' };
+  const PITCH = { h: 'Pitch', t: 'Well, this might be the perfect call for you. I set up and run Facebook ads for service businesses. The right area, real photos and videos of your jobs, and ads that send people straight to your Messenger, so they’re messaging you instead of filling out a form. I’m running them for a land clearing company right now and he’s getting conversations for about $3 each.' };
   const CLOSE = { h: 'Close on this call', t: 'Here’s what I’d do. Let me fix it today for free and set up one new ad. You just give me access to your ad account. It takes a minute and I’ll walk you through it right now. If you like what you see in the next couple weeks, I keep running them for $200 a month, and your ad budget stays on your own card. If not, you keep the fix, no charge. Want to do that?' };
   const YES = { h: 'If they say yes', t: 'Have them open Ads Manager and read you the long number next to their account name. Send the ad account request from your Business Suite while you’re still on the phone, and have them approve it. Then ask what jobs they want more of, their service area, and to text you 5 to 10 job photos or videos.' };
   const OBJ = [
@@ -354,11 +354,12 @@ function adsScript(l) {
   const S = {
     broken: [
       { h: 'Before you call', t: 'Screenshot their ad showing up for you, so you can text it as proof.' },
-      { h: 'Open', t: who + me + ' Not trying to sell you anything. I just saw your ad for ' + n + ' and wanted to give you a heads up. It’s showing up way outside your area. I’m in Tennessee and it showed up for me. Did you know that?' },
-      { h: 'Help first', t: 'Let them answer. Then: That usually means the location is set too wide, like the whole state, or it’s set to people interested in your area instead of people who actually live there. So part of what you’re paying is going to people who can’t hire you. Do you run the ads yourself, or does someone do them for you?' },
-      { h: 'Give them the fix', t: 'If they run it: Easy fix. In Ads Manager, open the ad set, go to Location, put in your service area with a mile radius, and make sure it’s set to people living in or recently in that area. Takes two minutes. If someone else runs it: Have them check the location setting. That’s the first thing I’d look at.' },
-      { h: 'Find the pain', t: 'How many calls or messages are the ads getting you a month right now? And roughly what are you spending? Let them talk. If the answer is “not many,” that’s your opening.' },
-      PITCH, CLOSE, YES, ...OBJ ],
+      { h: 'Open', t: who + me + ' I came across your ad for ' + n + ' and wanted to give you a heads up. It’s being run wrong. It’s showing up way outside your area. I’m in Tennessee and it showed up for me. Did you know that?' },
+      { h: 'What’s wrong', t: 'Let them answer. Then: That usually means the location is set too wide, like the whole state, or it’s set to people interested in your area instead of people who actually live there. So part of what you’re paying is going to people who can’t hire you.' },
+      PITCH,
+      { h: 'Find the pain', t: 'How many calls or messages are the ads getting you a month right now? And roughly what are you spending? Let them talk. If the answer is “not many,” you’re in.' },
+      CLOSE, YES, ...OBJ,
+      { h: 'If they want to fix it themselves', t: 'In Ads Manager, open the ad set, go to Location, put in your service area with a mile radius, and set it to people living in or recently in that area. Then: If it’s still not bringing in work in a couple weeks, give me a call.' } ],
     none: [
       { h: 'Open', t: who + me + ' Quick question: are you getting most of your jobs from word of mouth right now?' },
       { h: 'Why you’re calling', t: 'Let them answer. Then: Makes sense. The reason I’m calling is I looked, and you’re not running any Facebook ads, but other ' + trade + ' around you are. People scroll past their ads every day and message them for quotes.' },
@@ -409,8 +410,8 @@ function textFor(l) {
   if (targetOf(l) === 'ads') {
     if (st === 'sent' || st === 'interested') return hi + 'it’s Ryder. Just following up on your Facebook ads for ' + n + '. Want me to go ahead and fix them and get a new ad running this week?';
     if (st === 'callback') return hi + 'it’s Ryder, about your Facebook ads for ' + n + '. Is now a good time for a quick call?';
-    if (l.ads === 'broken') return hi + 'this is Ryder. I run Facebook ads for service businesses. I tried calling earlier. Your ad for ' + n + ' is showing up way outside your area, it showed up for me in Tennessee. Just wanted to give you a heads up. Happy to show you the quick fix.';
-    return hi + 'this is Ryder. I run Facebook ads for service businesses. I tried calling earlier about getting ' + n + ' more jobs from Facebook. OK if I send you a quick idea?';
+    if (l.ads === 'broken') return hi + 'this is Ryder. I tried calling earlier. Your Facebook ad for ' + n + ' is showing up way outside your area, it showed up for me in Tennessee. Just wanted to give you a heads up. Happy to show you how to fix it.';
+    return hi + 'this is Ryder. I tried calling earlier about getting ' + n + ' more jobs from Facebook. OK if I send you a quick idea?';
   }
   if (st === 'sent' || st === 'interested') return hi + 'it’s Ryder. Just following up on the preview site I built for ' + n + '. Did you get a chance to look? I can have it live with your real prices in a few days.';
   if (st === 'callback') return hi + 'it’s Ryder following up about the website for ' + n + '. Is now a good time for a quick call, or is there a better time today?';
