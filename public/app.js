@@ -17,6 +17,10 @@ const REACHED = new Set(['callback', 'sent', 'interested', 'won', 'no']);
 const FOLLOW = new Set(['sent', 'interested', 'callback']);
 const RETRY = new Set(['noanswer', 'voicemail']);
 const SITE = { none: ['No website', 't-red'], facebook: ['Facebook only', 't-orange'], weak: ['Weak site', 't-y'], site: ['Has website', 't-gray'], '': ['Website?', 't-gray'] };
+const ADS = { broken: ['Ads broken', 't-red'], none: ['No ads', 't-orange'], boosting: ['Only boosting', 't-y'], stopped: ['Ads stopped', 't-y'], running: ['Ads running', 't-gray'], '': ['Ads?', 't-gray'] };
+const ADS_PICK = [['broken', 'Running, targeting broken'], ['none', 'No ads'], ['boosting', 'Only boosting posts'], ['stopped', 'Used to run, stopped'], ['running', 'Running, look fine']];
+const TARGET = [['website', 'Website'], ['ads', 'Meta ads']];
+const targetOf = (l) => (l.target === 'ads' ? 'ads' : 'website');
 const AV = ['t-y', 't-blue', 't-green', 't-purple', 't-orange', 't-teal', 't-pink', 't-red'];
 
 const $ = (id) => document.getElementById(id);
@@ -316,6 +320,7 @@ function scriptFor(l) {
   const hi = 'Hi' + (l.first ? ', is this ' + l.first + '?' : ',') + ' this is Ryder, I’m local here in Knoxville. ';
   const n = l.name || 'your business';
   if (st === 'no' || st === 'won') return null;
+  if (targetOf(l) === 'ads') return adsScript(l);
   if (FOLLOW.has(st)) return { head: 'Follow-up call', text: 'Hi' + (l.first ? ', is this ' + l.first + '?' : ',') + ' it’s Ryder. I sent over the preview site I built for ' + n + '. Did you get a chance to look? I can have it live with your real prices in a few days.' };
   const ask = ' Can I text it to this number?';
   const offer = { none: 'A full website with quotes and booking built in.', facebook: 'A full website with quotes and booking built in.', weak: 'A rebuilt site with quotes and booking built in.', site: 'The quote and booking tool added to the site they already have. No rebuild.' }[l.site] || '';
@@ -327,11 +332,86 @@ function scriptFor(l) {
   else return { head: 'Before you call', text: 'Check Google Maps for a website, then set the website tag so the right pitch shows up here.' };
   return { head: RETRY.has(st) ? 'Try again' : 'What to say', text, offer };
 }
+// ---------- Meta ads call scripts ----------
+function adsScript(l) {
+  const st = l.status || '';
+  const n = l.name || 'your business';
+  const who = l.first ? 'Hey, is this ' + l.first + '?' : 'Hey, is this the owner?';
+  const me = ' This is Ryder. I run Facebook ads for service businesses.';
+  const trade = l.trade ? String(l.trade).toLowerCase() : 'companies';
+  const PITCH = { h: 'Pitch', t: 'That’s what I do. I set up and run Facebook ads for service businesses. The right area, real photos and videos of your jobs, and ads that send people straight to your Messenger, so they’re messaging you instead of filling out a form. I’m running them for a land clearing company right now and he’s getting conversations for about $3 each.' };
+  const CLOSE = { h: 'Close on this call', t: 'Here’s what I’d do. Let me fix it today for free and set up one new ad. You just give me access to your ad account. It takes a minute and I’ll walk you through it right now. If you like what you see in the next couple weeks, I keep running them for $200 a month, and your ad budget stays on your own card. If not, you keep the fix, no charge. Want to do that?' };
+  const YES = { h: 'If they say yes', t: 'Have them open Ads Manager and read you the long number next to their account name. Send the ad account request from your Business Suite while you’re still on the phone, and have them approve it. Then ask what jobs they want more of, their service area, and to text you 5 to 10 job photos or videos.' };
+  const OBJ = [
+    { h: '“How much?”', t: '$200 a month for me to run them. No setup fee if you start with 3 months. Ad spend is separate and goes straight to Meta on your card. Most people start around $10 to $20 a day.' },
+    { h: '“I already have someone”', t: 'No problem. Just have them check what I told you. If it’s still not bringing in work in a few weeks, you’ve got my number.' },
+    { h: '“I don’t want to give access”', t: 'Totally get it. You stay the owner and can remove me with one tap whenever you want. I only work on the ads.' },
+    { h: '“Send me some info”', t: 'For sure. Is this the best number to text? I’ll send you what I saw and how I’d fix it. (Text it right after you hang up.)' },
+  ];
+  if (FOLLOW.has(st)) return { head: 'Follow-up call', steps: [
+    { h: 'Open', t: (l.first ? 'Hey ' + l.first + ',' : 'Hey,') + ' it’s Ryder, the Facebook ads guy. I wanted to follow up on what we talked about for ' + n + '. Do you want me to go ahead and get your ads fixed and a new one running this week?' },
+    CLOSE, YES, ...OBJ ] };
+  const S = {
+    broken: [
+      { h: 'Before you call', t: 'Screenshot their ad showing up for you, so you can text it as proof.' },
+      { h: 'Open', t: who + me + ' Not trying to sell you anything. I just saw your ad for ' + n + ' and wanted to give you a heads up. It’s showing up way outside your area. I’m in Tennessee and it showed up for me. Did you know that?' },
+      { h: 'Help first', t: 'Let them answer. Then: That usually means the location is set too wide, like the whole state, or it’s set to people interested in your area instead of people who actually live there. So part of what you’re paying is going to people who can’t hire you. Do you run the ads yourself, or does someone do them for you?' },
+      { h: 'Give them the fix', t: 'If they run it: Easy fix. In Ads Manager, open the ad set, go to Location, put in your service area with a mile radius, and make sure it’s set to people living in or recently in that area. Takes two minutes. If someone else runs it: Have them check the location setting. That’s the first thing I’d look at.' },
+      { h: 'Find the pain', t: 'How many calls or messages are the ads getting you a month right now? And roughly what are you spending? Let them talk. If the answer is “not many,” that’s your opening.' },
+      PITCH, CLOSE, YES, ...OBJ ],
+    none: [
+      { h: 'Open', t: who + me + ' Quick question: are you getting most of your jobs from word of mouth right now?' },
+      { h: 'Why you’re calling', t: 'Let them answer. Then: Makes sense. The reason I’m calling is I looked, and you’re not running any Facebook ads, but other ' + trade + ' around you are. People scroll past their ads every day and message them for quotes.' },
+      { h: 'Find the pain', t: 'Are you as busy as you want to be, or do you have room for more jobs? If they have room, keep going.' },
+      PITCH,
+      { h: 'Close on this call', t: 'I’ll set up your first ads for you: real photos of your jobs, your service area, and people message you straight in Messenger. It’s $200 a month for me to run them, no setup fee if you start with 3 months, and you pick your ad budget. Most people start at $10 to $20 a day. If we start this week, you could have messages coming in next week. Want to try it?' },
+      { h: 'If they say yes', t: 'Make sure they have a Facebook Page and an ad account, then get access the same way (ad account number, then approve your request). Ask for their service area, the 2 or 3 jobs they want more of, and 5 to 10 job photos or videos.' },
+      ...OBJ ],
+    boosting: [
+      { h: 'Open', t: who + me + ' I saw you’ve been boosting posts for ' + n + '. Are those bringing in calls?' },
+      { h: 'Help first', t: 'Let them answer. Then: Boosting is the easy button, but it’s built for likes and views, not customers. Running it through Ads Manager with messages as the goal usually gets way more people actually reaching out, for the same money.' },
+      { h: 'Find the pain', t: 'What are you spending on boosts a month, and how many jobs do you think came from them?' },
+      PITCH, CLOSE, YES, ...OBJ ],
+    stopped: [
+      { h: 'Open', t: who + me + ' I saw ' + n + ' ran some Facebook ads a while back. Mind if I ask why you stopped?' },
+      { h: 'Listen, then help', t: 'Usual answers: no leads, too expensive, junk leads, or too busy. Whatever they say: That’s really common, and it’s usually the setup, not Facebook. Wrong area, wrong goal, or forms that bring in junk. Messages from people in your actual area work a lot better.' },
+      PITCH, CLOSE, YES, ...OBJ ],
+    running: [
+      { h: 'Open', t: who + me + ' I saw your ads for ' + n + ' and they look solid. Are they bringing in real jobs, or mostly people kicking tires?' },
+      { h: 'Read the answer', t: 'If it’s going great: Awesome, keep it up. Mind if I check back in a couple months? Get the OK to text and move on. If it’s just OK: That’s usually fixable. Most of the time it’s the goal it’s set to, or the photos and video.' },
+      { h: 'Offer a free look', t: 'Let me look over your ads for free. If I can’t find anything to improve, no harm done. If I can, I’ll fix it, and if it works I keep running them for $200 a month. Your ad budget stays on your card.' },
+      YES, ...OBJ ],
+  };
+  const steps = S[l.ads || ''];
+  if (!steps) return { head: 'Before you call', text: 'Look them up in the Meta Ad Library (facebook.com/ads/library), then pick what you see under “Their Meta ads” so the right script shows up.' };
+  return { head: RETRY.has(st) ? 'Try again' : 'What to say', steps };
+}
+function scriptEl(l) {
+  const sc = scriptFor(l);
+  if (!sc) return null;
+  const say = h('div', 'say'); const hd = h('div', 'say-h'); hd.append(icon('sparkle'), document.createTextNode(sc.head)); say.append(hd);
+  if (sc.steps) for (const s of sc.steps) { const b = h('div', 'say-step'); b.append(h('div', 'say-sh', s.h), h('p', null, s.t)); say.append(b); }
+  else say.append(h('p', null, sc.text));
+  if (sc.offer) say.append(h('p', 'offer', 'Offer: ' + sc.offer));
+  return say;
+}
+function pickRow(label, options, cur, onPick) {
+  const w = h('div', 'pick'); w.append(h('span', 'lbl', label));
+  const row = h('div', 'pick-row');
+  for (const [v, t] of options) { const b = h('button', 'seg mini' + (cur === v ? ' on' : ''), t); b.type = 'button'; b.onclick = () => { row.querySelectorAll('.seg').forEach((x) => x.classList.toggle('on', x === b)); onPick(v); }; row.append(b); }
+  w.append(row); return w;
+}
 function textFor(l) {
   const st = l.status || '';
   if (st === 'no' || st === 'won' || !(l.called || st)) return '';
   const hi = 'Hi' + (l.first ? ' ' + l.first : '') + ', ';
   const n = l.name || 'your business';
+  if (targetOf(l) === 'ads') {
+    if (st === 'sent' || st === 'interested') return hi + 'it’s Ryder. Just following up on your Facebook ads for ' + n + '. Want me to go ahead and fix them and get a new ad running this week?';
+    if (st === 'callback') return hi + 'it’s Ryder, about your Facebook ads for ' + n + '. Is now a good time for a quick call?';
+    if (l.ads === 'broken') return hi + 'this is Ryder. I run Facebook ads for service businesses. I tried calling earlier. Your ad for ' + n + ' is showing up way outside your area, it showed up for me in Tennessee. Just wanted to give you a heads up. Happy to show you the quick fix.';
+    return hi + 'this is Ryder. I run Facebook ads for service businesses. I tried calling earlier about getting ' + n + ' more jobs from Facebook. OK if I send you a quick idea?';
+  }
   if (st === 'sent' || st === 'interested') return hi + 'it’s Ryder. Just following up on the preview site I built for ' + n + '. Did you get a chance to look? I can have it live with your real prices in a few days.';
   if (st === 'callback') return hi + 'it’s Ryder following up about the website for ' + n + '. Is now a good time for a quick call, or is there a better time today?';
   return hi + 'this is Ryder, I’m local here in Knoxville. I tried calling earlier. I put together a free preview of a website for ' + n + ' where customers can get a price and book a time. OK if I text it over?';
@@ -390,8 +470,8 @@ function leadCard(l) {
   card.append(top);
 
   const chips = h('div', 'lead-chips');
-  const sv = SITE[l.site || ''] || SITE[''];
-  const sc = h('span', 'chip ' + sv[1]); sc.append(icon('globe'), document.createTextNode(sv[0])); chips.append(sc);
+  if (targetOf(l) === 'ads') { const av = ADS[l.ads || ''] || ADS['']; const ac = h('span', 'chip ' + av[1]); ac.append(icon('bolt'), document.createTextNode(av[0])); chips.append(ac); }
+  else { const sv = SITE[l.site || ''] || SITE['']; const sc = h('span', 'chip ' + sv[1]); sc.append(icon('globe'), document.createTextNode(sv[0])); chips.append(sc); }
   if (l.first || l.owner) { const oc = h('span', 'chip t-gray'); oc.append(icon('users'), document.createTextNode(l.first || String(l.owner).split(/[ ,(]/)[0])); chips.append(oc); }
   if (l.phone) chips.append(h('span', 'chip t-gray num', l.phone));
   const d = daysSince(l.updatedAt);
@@ -713,8 +793,13 @@ function openLead(l) {
   const extra = [];
   extra.push(leadActions(l, true));
   if (tipBody(l)) extra.push(h('div', 'tip', tipBody(l)));
-  const sc = scriptFor(l);
-  if (sc) { const say = h('div', 'say'); const hd = h('div', 'say-h'); hd.append(icon('sparkle'), document.createTextNode(sc.head)); say.append(hd, h('p', null, sc.text)); if (sc.offer) say.append(h('p', 'offer', 'Offer: ' + sc.offer)); extra.push(say); }
+  const slot = h('div', 'say-slot');
+  const paint = () => { slot.replaceChildren(); const el = scriptEl(l); if (el) slot.append(el); adsPick.hidden = targetOf(l) !== 'ads'; };
+  const keep = (k, v) => { l[k] = v; const fe = document.getElementById('f-' + k); if (fe) fe.value = v; paint(); save('leads', l.id, clean(l), 'Saved'); };
+  const tgtPick = pickRow('Calling for', TARGET, targetOf(l), (v) => keep('target', v));
+  const adsPick = pickRow('Their Meta ads', ADS_PICK, l.ads || '', (v) => keep('ads', v));
+  extra.push(tgtPick, adsPick, slot);
+  paint();
   const ob = h('div'); ob.append(h('span', 'lbl', 'How did the call go?'));
   const outs = h('div', 'outs');
   for (const [k, label, ic, tint] of OUTCOMES) { const b = h('button', 'out' + ((l.status || '') === k ? ' on ' + tint : '')); b.type = 'button'; b.append(icon(ic), document.createTextNode(label)); b.onclick = () => { closeSheet(); logOutcome(l, k); }; outs.append(b); }
@@ -737,6 +822,8 @@ function openLead(l) {
       { k: 'phone', label: 'Phone', type: 'tel' },
       { k: 'status', label: 'Status', type: 'select', options: [['', 'New'], ...OUTCOMES.map((o) => [o[0], o[1]])] },
       { k: 'site', label: 'Website', type: 'select', options: Object.entries(SITE).map(([k, v]) => [k, k ? v[0] : 'Not checked']) },
+      { k: 'target', label: 'Calling for', type: 'select', options: TARGET, get: (r) => targetOf(r) },
+      { k: 'ads', label: 'Their Meta ads', type: 'select', options: [['', 'Not checked'], ...ADS_PICK] },
       { k: 'link', label: 'Link', type: 'url', placeholder: 'https://' },
       { k: 'preview', label: 'Preview link (just for them)', type: 'url', full: true, placeholder: 'Leave empty to use your default' },
       { k: 'notes', label: 'Notes', type: 'textarea', full: true },
