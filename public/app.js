@@ -1139,9 +1139,19 @@ onSubmit('task-form', async (f) => {
 onSubmit('lead-form', async (f) => {
   const v = f.elements.name.value.trim(); if (!v) return;
   let id = slug(v); if (state.items.leads.some((l) => l.id === id)) id = id.slice(0, 32) + '-' + Date.now().toString(36).slice(-5);
-  const data = { name: v.slice(0, 90), trade: f.elements.trade.value.trim(), town: f.elements.town.value.trim(), phone: f.elements.phone.value.trim(), owner: f.elements.owner.value.trim(), first: f.elements.owner.value.trim().split(' ')[0] || '', site: f.elements.site.value, status: '', called: false, notes: '', tip: '', order: 400 };
-  if (await save('leads', id, data, 'Added ' + v)) { f.reset(); f.hidden = true; }
+  const data = { name: v.slice(0, 90), trade: f.elements.trade.value.trim(), town: f.elements.town.value.trim(), phone: f.elements.phone.value.trim(), owner: f.elements.owner.value.trim(), first: f.elements.owner.value.trim().split(' ')[0] || '', site: f.elements.site.value, target: f.elements.target.value === 'ads' ? 'ads' : 'website', ads: f.elements.ads.value, status: '', called: false, notes: '', tip: '', order: 400 };
+  if (await save('leads', id, data, 'Added ' + v)) {
+    const keepTarget = f.elements.target.value;
+    f.reset(); f.elements.target.value = keepTarget; syncLeadForm();
+    f.hidden = true;
+    openLead(state.items.leads.find((l) => l.id === id) || { id, ...data });
+  }
 });
+function syncLeadForm() {
+  const f = $('lead-form'); const ads = f.elements.target.value === 'ads';
+  f.elements.ads.hidden = !ads; f.elements.site.hidden = ads;
+}
+$('lead-form').elements.target.addEventListener('change', syncLeadForm);
 onSubmit('deal-form', async (f) => {
   const v = f.elements.biz.value.trim(); if (!v) return;
   if (await save('deals', uid('d'), { name: v.slice(0, 80), trade: f.elements.trade.value.trim().slice(0, 60), area: '', stage: f.elements.stage.value, setup: PLAN.SETUP, monthly: PLAN.MONTHLY, lastTouch: dayKey(Date.now()), next: f.elements.step.value.trim().slice(0, 140), note: '' }, 'Added ' + v)) { f.reset(); f.hidden = true; document.querySelector('#view-pipeline details').open = false; }
