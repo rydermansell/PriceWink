@@ -340,7 +340,7 @@ function adsScript(l) {
   const me = ' This is Ryder.';
   const trade = l.trade ? String(l.trade).toLowerCase() : 'companies';
   const PITCH = { h: 'Pitch', t: 'Well, this might be the perfect call for you. I set up and run Facebook ads for service businesses. The right area, real photos and videos of your jobs, and ads that send people straight to your Messenger, so they’re messaging you instead of filling out a form. Right now I’m running ads for a land clearing company in Florida and a junk removal company in Tennessee.' };
-  const CLOSE = { h: 'Close on this call', t: 'Here’s what I’d do. Let me fix it today for free and set up one new ad. You just give me access to your ad account. It takes a minute and I’ll walk you through it right now. If you like what you see in the next couple weeks, I keep running them for $200 a month, and your ad budget stays on your own card. If not, you keep the fix, no charge. Want to do that?' };
+  const CLOSE = { h: 'Close on this call', t: 'I’ll fix the targeting for you for free. You just give me access to your ad account. It takes a minute and I’ll walk you through it right now. Then if you want me to keep running your ads, it’s $200 a month, and your ad budget stays on your own card. Want to get that set up?' };
   const YES = { h: 'If they say yes', t: 'Have them open Ads Manager and read you the long number next to their account name. Send the ad account request from your Business Suite while you’re still on the phone, and have them approve it. Then ask what jobs they want more of, their service area, and to text you 5 to 10 job photos or videos.' };
   const OBJ = [
     { h: '“How much?”', t: '$200 a month for me to run them. There’s normally a $249 setup fee, but I waive it if you start with 3 months. Ad spend is separate and goes straight to Meta on your card. Most people start around $10 to $20 a day.' },
@@ -408,9 +408,9 @@ function textFor(l) {
   const hi = 'Hi' + (l.first ? ' ' + l.first : '') + ', ';
   const n = l.name || 'your business';
   if (targetOf(l) === 'ads') {
-    if (st === 'sent' || st === 'interested') return hi + 'it’s Ryder. Just following up on your Facebook ads for ' + n + '. Want me to go ahead and fix them and get a new ad running this week?';
+    if (st === 'sent' || st === 'interested') return hi + 'it’s Ryder. Just following up on your Facebook ads for ' + n + '. Want me to go ahead and fix your targeting?';
     if (st === 'callback') return hi + 'it’s Ryder, about your Facebook ads for ' + n + '. Is now a good time for a quick call?';
-    if (l.ads === 'broken') return hi + 'this is Ryder. I tried calling earlier. Your Facebook ad for ' + n + ' is showing up way outside your area, it showed up for me in Tennessee. Just wanted to give you a heads up. Happy to show you how to fix it.';
+    if (l.ads === 'broken') return hi + 'this is Ryder. I tried calling earlier. Your Facebook ad for ' + n + ' is showing up way outside your area, it showed up for me in Tennessee. Just wanted to give you a heads up. I can fix it for you for free if you want.';
     return hi + 'this is Ryder. I tried calling earlier about getting ' + n + ' more jobs from Facebook. OK if I send you a quick idea?';
   }
   if (st === 'sent' || st === 'interested') return hi + 'it’s Ryder. Just following up on the preview site I built for ' + n + '. Did you get a chance to look? I can have it live with your real prices in a few days.';
