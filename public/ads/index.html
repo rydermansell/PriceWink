@@ -154,19 +154,26 @@ section{padding:clamp(64px,9vw,104px) 0}
 .stat h3{color:#fff;margin-bottom:6px}
 
 /* pricing */
-.price-card{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap-2);background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:clamp(26px,4vw,44px);margin-top:var(--gap-2);
-  box-shadow:0 1px 2px rgb(14 27 46 / .04),0 8px 24px -12px rgb(14 27 46 / .14)}
-@media(max-width:860px){.price-card{grid-template-columns:1fr}}
-.price-card .l{display:flex;flex-direction:column;gap:var(--gap-1);align-items:flex-start}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:var(--gap-2);align-items:stretch}
+@media(max-width:860px){.plans{grid-template-columns:1fr;max-width:520px}.plan.dark{order:-1}}
+.plan{display:flex;flex-direction:column;gap:var(--gap-1);background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:30px 28px;box-shadow:0 1px 2px rgb(14 27 46 / .04),0 8px 24px -12px rgb(14 27 46 / .14)}
+.plan.dark{background:var(--ink);border-color:var(--ink);color:#C9D3E2;box-shadow:0 1px 2px rgb(14 27 46 / .05),0 30px 60px -28px rgb(14 27 46 / .55)}
+@media(min-width:861px){.plan.dark{transform:translateY(-8px)}}
+.plan.dark h3,.plan.dark .amt{color:#fff}
+.plan.dark .sub,.plan.dark .note,.plan.dark .amt small{color:#9FB0C8}
+.plan .top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:26px}
+.plan .sub{color:var(--muted)}
+.price{display:flex;flex-direction:column;gap:4px;padding:var(--gap-1) 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)}
+.plan.dark .price{border-color:rgb(255 255 255 / .16)}
+.plan .incl{flex:1}
+.plan.dark .incl li{color:#E6ECF4}
+.plan.dark .incl li::before{background:var(--tag)}
 .amt{font-family:var(--disp);font-weight:800;font-size:var(--f-head);color:var(--ink);letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
 .amt small{font-family:var(--f);font-size:var(--f-body);font-weight:500;letter-spacing:0;color:var(--muted);margin-left:4px}
 .note{font-size:var(--f-small);color:var(--muted)}
 .incl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px}
 .incl li{display:grid;grid-template-columns:20px 1fr;gap:10px;color:var(--ink)}
 .incl li::before{content:"";width:14px;height:8px;margin-top:9px;background:var(--tag-d);clip-path:polygon(4px 0,100% 0,100% 100%,4px 100%,0 50%)}
-.addon{margin-top:20px;display:flex;align-items:center;justify-content:space-between;gap:var(--gap-1);flex-wrap:wrap;border:1px solid var(--line);border-radius:var(--r);padding:22px 28px;background:rgb(251 251 249 / .6)}
-.addon > div{display:flex;flex-direction:column;gap:4px;max-width:40rem}
-.addon .amt{font-size:var(--f-body)}
 .more{margin-top:20px;color:var(--muted)}
 .more a{color:var(--ink);font-weight:600}
 
@@ -298,30 +305,38 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 <section id="pricing">
   <div class="wrap">
     <div class="head rv">
-      <h2>One simple <em class="s">price.</em></h2>
-      <p>No long list of add-ons. You pay me to run the ads, and your ad budget goes straight to Meta.</p>
+      <h2>Simple <em class="s">pricing.</em></h2>
+      <p>You pay me to run the ads, and your ad budget goes straight to Meta on your own card. Most businesses start around $10 to $20 a day.</p>
     </div>
-    <div class="price-card rv">
-      <div class="l">
-        <span class="tag">Get Leads</span>
-        <div class="amt">$200<small>/month</small></div>
-        <p class="note">No setup fee when you start with 3 months. Ad spend is separate and charged to your own card by Meta. Most businesses start around $10 to $20 a day.</p>
-        <a class="btn" href="sms:+18653210398" data-contact>Text me to get started <svg width="18" height="18" aria-hidden="true"><use href="#arr"/></svg></a>
+    <div class="plans">
+      <div class="plan rv">
+        <div class="top"><h3>Ads</h3></div>
+        <p class="sub">I run your ads. You answer the leads.</p>
+        <div class="price"><div class="amt">$200<small>/month</small></div><span class="note">No setup fee when you start with 3 months</span></div>
+        <ul class="incl">
+          <li>Free fix of the ads you're running now</li>
+          <li>Ads made from your real job photos and videos</li>
+          <li>Targeting set to your service area</li>
+          <li>Facebook and Instagram</li>
+          <li>Weekly check-ins on what's coming in</li>
+        </ul>
+        <a class="btn ghost" href="sms:+18653210398" data-contact>Text me to start</a>
       </div>
-      <ul class="incl">
-        <li>Free fix of the ads you're running now</li>
-        <li>Ads made from your real job photos and videos</li>
-        <li>Targeting set to your service area</li>
-        <li>Facebook and Instagram</li>
-        <li>New ads tested every month</li>
-        <li>Weekly check-ins on what's coming in</li>
-      </ul>
+      <div class="plan dark rv">
+        <div class="top"><h3>Ads + AI assistant</h3><span class="tag">Recommended</span></div>
+        <p class="sub">I run your ads, and every lead gets answered in seconds.</p>
+        <div class="price"><div class="amt">$300<small>/month</small></div><span class="note">No setup fee when you start with 3 months</span></div>
+        <ul class="incl">
+          <li>Everything in Ads</li>
+          <li>Every new lead gets a text back within seconds, day or night</li>
+          <li>It asks what they need and gets the address and photos</li>
+          <li>You get the details, ready to quote</li>
+          <li>No lead goes cold while you're on a job</li>
+        </ul>
+        <a class="btn yel" href="sms:+18653210398" data-contact>Text me to start <svg width="18" height="18" aria-hidden="true"><use href="#arr"/></svg></a>
+      </div>
     </div>
-    <div class="addon rv">
-      <div><h3>Add an AI assistant</h3><p>Every new lead gets a text back within seconds, day or night. It asks what they need, gets the address and photos, and sends you the details, so nobody goes cold while you're on a job.</p></div>
-      <div class="amt">+$100<small>/month</small></div>
-    </div>
-    <p class="more rv">Need a website or Google profile too? <a href="/options/">See all plans</a></p>
+    <p class="more rv">The first business to reply usually gets the job. That's why the assistant is worth it. Need a website or Google profile too? <a href="/options/">See all plans</a></p>
   </div>
 </section>
 
