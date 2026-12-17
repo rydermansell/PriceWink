@@ -166,6 +166,9 @@ section{padding:clamp(64px,9vw,104px) 0}
 .price{display:flex;flex-direction:column;gap:4px;padding:var(--gap-1) 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)}
 .plan.dark .price{border-color:rgb(255 255 255 / .16)}
 .plan .incl{flex:1}
+.note s{text-decoration-thickness:1.5px}
+.waived{color:var(--ink);font-weight:600}
+.plan.dark .waived{color:var(--tag)}
 .plan.dark .incl li{color:#E6ECF4}
 .plan.dark .incl li::before{background:var(--tag)}
 .amt{font-family:var(--disp);font-weight:800;font-size:var(--f-head);color:var(--ink);letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
@@ -312,7 +315,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
       <div class="plan rv">
         <div class="top"><h3>Ads</h3></div>
         <p class="sub">I run your ads. You answer the leads.</p>
-        <div class="price"><div class="amt">$200<small>/month</small></div><span class="note">No setup fee when you start with 3 months</span></div>
+        <div class="price"><div class="amt">$200<small>/month</small></div><span class="note"><s>$249 setup</s> <b class="waived">waived</b> when you start with 3 months</span></div>
         <ul class="incl">
           <li>Free fix of the ads you're running now</li>
           <li>Ads made from your real job photos and videos</li>
@@ -325,7 +328,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
       <div class="plan dark rv">
         <div class="top"><h3>Ads + AI assistant</h3><span class="tag">Recommended</span></div>
         <p class="sub">I run your ads, and every lead gets answered in seconds.</p>
-        <div class="price"><div class="amt">$300<small>/month</small></div><span class="note">No setup fee when you start with 3 months</span></div>
+        <div class="price"><div class="amt">$300<small>/month</small></div><span class="note"><s>$249 setup</s> <b class="waived">waived</b> when you start with 3 months</span></div>
         <ul class="incl">
           <li>Everything in Ads</li>
           <li>Every new lead gets a text back within seconds, day or night</li>
@@ -348,6 +351,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
       <details><summary>Where do the leads go?</summary><p>Straight to your business's Messenger inbox, the same place people already message your Page. You or whoever answers your messages replies like normal.</p></details>
       <details><summary>How fast will I see messages?</summary><p>Usually within the first few days once ads are live. The first week or two is when Facebook figures out who responds best, so it keeps getting better from there.</p></details>
       <details><summary>What do you need from me?</summary><p>Your service area, the two or three jobs you want more of, and some photos or videos of your work. Phone pictures are perfect.</p></details>
+      <details><summary>Is there a setup fee?</summary><p>It's $249 to get everything set up, and it's waived when you start with 3 months.</p></details>
       <details><summary>Do you work with businesses outside Tennessee?</summary><p>Yes. I run ads for service businesses anywhere in the US.</p></details>
       <details><summary>What if I already have someone running my ads?</summary><p>That's fine. I'm happy to take a free look and tell you what I'd change. If it's already set up well, I'll tell you that too.</p></details>
     </div>
