@@ -343,7 +343,7 @@ function adsScript(l) {
   const CLOSE = { h: 'Close on this call', t: 'Here’s what I’d do. Let me fix it today for free and set up one new ad. You just give me access to your ad account. It takes a minute and I’ll walk you through it right now. If you like what you see in the next couple weeks, I keep running them for $200 a month, and your ad budget stays on your own card. If not, you keep the fix, no charge. Want to do that?' };
   const YES = { h: 'If they say yes', t: 'Have them open Ads Manager and read you the long number next to their account name. Send the ad account request from your Business Suite while you’re still on the phone, and have them approve it. Then ask what jobs they want more of, their service area, and to text you 5 to 10 job photos or videos.' };
   const OBJ = [
-    { h: '“How much?”', t: '$200 a month for me to run them. No setup fee if you start with 3 months. Ad spend is separate and goes straight to Meta on your card. Most people start around $10 to $20 a day.' },
+    { h: '“How much?”', t: '$200 a month for me to run them. There’s normally a $249 setup fee, but I waive it if you start with 3 months. Ad spend is separate and goes straight to Meta on your card. Most people start around $10 to $20 a day.' },
     { h: '“I already have someone”', t: 'No problem. Just have them check what I told you. If it’s still not bringing in work in a few weeks, you’ve got my number.' },
     { h: '“I don’t want to give access”', t: 'Totally get it. You stay the owner and can remove me with one tap whenever you want. I only work on the ads.' },
     { h: '“Send me some info”', t: 'For sure. Is this the best number to text? I’ll send you what I saw and how I’d fix it. (Text it right after you hang up.)' },
@@ -365,7 +365,7 @@ function adsScript(l) {
       { h: 'Why you’re calling', t: 'Let them answer. Then: Makes sense. The reason I’m calling is I looked, and you’re not running any Facebook ads, but other ' + trade + ' around you are. People scroll past their ads every day and message them for quotes.' },
       { h: 'Find the pain', t: 'Are you as busy as you want to be, or do you have room for more jobs? If they have room, keep going.' },
       PITCH,
-      { h: 'Close on this call', t: 'I’ll set up your first ads for you: real photos of your jobs, your service area, and people message you straight in Messenger. It’s $200 a month for me to run them, no setup fee if you start with 3 months, and you pick your ad budget. Most people start at $10 to $20 a day. If we start this week, you could have messages coming in next week. Want to try it?' },
+      { h: 'Close on this call', t: 'I’ll set up your first ads for you: real photos of your jobs, your service area, and people message you straight in Messenger. It’s $200 a month for me to run them. There’s normally a $249 setup fee, but I waive it if you start with 3 months. You pick your ad budget. Most people start at $10 to $20 a day. If we start this week, you could have messages coming in next week. Want to try it?' },
       { h: 'If they say yes', t: 'Make sure they have a Facebook Page and an ad account, then get access the same way (ad account number, then approve your request). Ask for their service area, the 2 or 3 jobs they want more of, and 5 to 10 job photos or videos.' },
       ...OBJ ],
     boosting: [
