@@ -164,6 +164,9 @@ section{padding:clamp(64px,9vw,104px) 0}
 .incl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px}
 .incl li{display:grid;grid-template-columns:20px 1fr;gap:10px;color:var(--ink)}
 .incl li::before{content:"";width:14px;height:8px;margin-top:9px;background:var(--tag-d);clip-path:polygon(4px 0,100% 0,100% 100%,4px 100%,0 50%)}
+.addon{margin-top:20px;display:flex;align-items:center;justify-content:space-between;gap:var(--gap-1);flex-wrap:wrap;border:1px solid var(--line);border-radius:var(--r);padding:22px 28px;background:rgb(251 251 249 / .6)}
+.addon > div{display:flex;flex-direction:column;gap:4px;max-width:40rem}
+.addon .amt{font-size:var(--f-body)}
 .more{margin-top:20px;color:var(--muted)}
 .more a{color:var(--ink);font-weight:600}
 
@@ -313,6 +316,10 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
         <li>New ads tested every month</li>
         <li>Weekly check-ins on what's coming in</li>
       </ul>
+    </div>
+    <div class="addon rv">
+      <div><h3>Add an AI assistant</h3><p>Every new lead gets a text back within seconds, day or night. It asks what they need, gets the address and photos, and sends you the details, so nobody goes cold while you're on a job.</p></div>
+      <div class="amt">+$100<small>/month</small></div>
     </div>
     <p class="more rv">Need a website or Google profile too? <a href="/options/">See all plans</a></p>
   </div>
