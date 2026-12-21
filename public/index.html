@@ -1058,6 +1058,8 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
 
   // ---------- demo request form -> PriceWink backend (Google Apps Script): saved to a sheet + emailed to rj@getpricewink.com ----------
   const DEMO_API='https://script.google.com/macros/s/AKfycbww8DaHkg0HBFO2qj8nyTtBNJ5dvN88JHFE4XZw2IWC4CAggCfk7-50oCYd2MLJjKm1rA/exec';
+  // also drop the request into Ryder's dashboard; can never hold up or break the form
+  const toDash=d=>{ try{ fetch('https://dash.getpricewink.com/api/site-lead',{method:'POST',mode:'no-cors',keepalive:true,credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)}).catch(()=>{}); }catch(_){} };
   const dform=$('#demo-form');
   dform.addEventListener('submit',async e=>{
     e.preventDefault();
@@ -1068,6 +1070,7 @@ h3{font-size:var(--f-body);font-weight:700;letter-spacing:-.01em}
     if(v('#d-phone').replace(/\D/g,'').length<10) return fail('Add your 10-digit cell number.');
     if(v('#d-hp')) return;
     btn.disabled=true; btn.textContent='Sending…';
+    toDash({from:'home',business:v('#d-biz'),phone:v('#d-phone'),town:v('#d-type')});
     try{
       const f=Object.fromEntries(new FormData(dform)); const body=Object.assign({action:'demo_request',page:location.href,name:f.business+' (owner)',email:'site@getpricewink.com',interest:'Free preview (homepage)',best_time:'Text me'},f);
       const r=await fetch(DEMO_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});

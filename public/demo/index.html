@@ -146,6 +146,8 @@ const wrap = $('wrap'), inner = $('inner'), card = $('card');
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const check = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
 const API = 'https://script.google.com/macros/s/AKfycbww8DaHkg0HBFO2qj8nyTtBNJ5dvN88JHFE4XZw2IWC4CAggCfk7-50oCYd2MLJjKm1rA/exec';
+// also drop the request into Ryder's dashboard; can never hold up or break the form
+const toDash=d=>{ try{ fetch('https://dash.getpricewink.com/api/site-lead',{method:'POST',mode:'no-cors',keepalive:true,credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)}).catch(()=>{}); }catch(_){} };
 const COL = ['#111216', '#ffc933', '#c9c9d0', '#0e1b2e', '#ffc933'];
 const S = { biz: '', town: '', phone: '', link: '', sending: false, step: 0, photos: 0 };
 let view = 'signup', tmr;
@@ -203,6 +205,7 @@ function signupForm() {
     $('go').innerHTML = '<span class="spin"></span><span>Sending</span>';
     document.activeElement && document.activeElement.blur();
     if ($('hp').value) return;
+    toDash({ from: 'demo', business: S.biz.trim(), phone: S.phone, town: S.town.trim() });
     const src = new URLSearchParams(location.search);
     const body = { action: 'demo_request', name: S.biz.trim() + ' (owner)', business: S.biz.trim(), email: 'ads@getpricewink.com', phone: S.phone,
       type: S.town.trim(), interest: 'Free demo (ad signup)', best_time: 'Text me', page: location.href.slice(0, 200) };
@@ -235,6 +238,7 @@ function signupDone() {
   $('addLink').addEventListener('click', () => {
     if (!$('link').value.trim()) { shake(); $('link').focus(); return; }
     S.link = $('link').value.trim();
+    toDash({ from: 'demo', business: S.biz.trim(), phone: S.phone, link: S.link });
     fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'demo_request', name: S.biz.trim() + ' (owner)', business: S.biz.trim(), email: 'ads@getpricewink.com', phone: S.phone, type: S.town.trim(), interest: 'Facebook page: ' + S.link.slice(0, 60), best_time: 'Text me', page: location.href.slice(0, 200) }) }).catch(() => {});
     const x = $('extra'); x.innerHTML = '<p class="small step">Got it, I\'ll pull your photos from there.</p>'; fit();
   });

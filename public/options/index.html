@@ -398,6 +398,8 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
 
   // form -> PriceWink backend (same as /demo): saved to the sheet + emailed to rj@getpricewink.com
   const API='https://script.google.com/macros/s/AKfycbww8DaHkg0HBFO2qj8nyTtBNJ5dvN88JHFE4XZw2IWC4CAggCfk7-50oCYd2MLJjKm1rA/exec';
+  // also drop the request into Ryder's dashboard; can never hold up or break the form
+  const toDash=d=>{ try{ fetch('https://dash.getpricewink.com/api/site-lead',{method:'POST',mode:'no-cors',keepalive:true,credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)}).catch(()=>{}); }catch(_){} };
   const form=$('#form'), err=$('#err'), go=$('#go'), phone=$('#phone');
   const fmt=v=>{ const d=v.replace(/\D/g,'').replace(/^1/,'').slice(0,10); if(d.length<4) return d; if(d.length<7) return '('+d.slice(0,3)+') '+d.slice(3); return '('+d.slice(0,3)+') '+d.slice(3,6)+'-'+d.slice(6); };
   phone.addEventListener('input',e=>{ e.target.value=fmt(e.target.value); err.hidden=true; });
@@ -411,6 +413,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--ink)}
     if(ph.replace(/\D/g,'').length<10) return fail('Add your 10-digit cell number.',phone);
     if($('#hp').value) return;
     sending=true; go.disabled=true; go.textContent='Sending';
+    toDash({from:'options',business:biz,phone:ph,plan});
     try{
       const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'demo_request',name:biz+' (owner)',business:biz,email:'ads@getpricewink.com',phone:ph,type:'Plan: '+plan,interest:'Plan: '+plan+' (options page)',best_time:'Text me',page:location.href.slice(0,200)})});
       const j=await r.json(); if(!j.ok) throw 0;
