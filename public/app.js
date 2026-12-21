@@ -211,6 +211,8 @@ function upcoming(cal) {
 function until(ms) { const m = Math.max(0, Math.round(ms / 6e4)); if (m < 60) return m + 'm'; const hh = Math.floor(m / 60); return hh < 24 ? hh + 'h ' + (m % 60) + 'm' : Math.round(hh / 24) + 'd'; }
 
 function nextLead(leads) {
+  const web = leads.filter(webNew).sort((a, b) => Date.parse(b.webAt) - Date.parse(a.webAt))[0];
+  if (web && isDue(web)) return { l: web, why: 'Asked on your website ' + sinceShort(web.webAt) };
   const ov = leads.filter((l) => FOLLOW.has(l.status || '') && isDue(l)).sort((a, b) => (dueIn(a) ?? 0) - (dueIn(b) ?? 0));
   if (ov.length) return { l: ov[0], why: 'Follow-up, ' + OUT[ov[0].status][1].toLowerCase() + ' ' + ago(daysSince(ov[0].updatedAt) ?? 0) };
   const todo = leads.filter((l) => bucket(l) === 'todo' && telOf(l.phone)).sort((a, b) => ((fitOf(b) ?? -1) - (fitOf(a) ?? -1)) || ((a.order || 0) - (b.order || 0)));
@@ -325,7 +327,12 @@ function callStats(calls, leads) {
 }
 function bucket(l) { const st = l.status || ''; if (FOLLOW.has(st)) return 'follow'; if (RETRY.has(st)) return 'retry'; if (st === 'won' || st === 'no') return 'done'; return l.called ? 'retry' : 'todo'; }
 
+// Someone who filled out a form on getpricewink.com and hasn't been answered yet.
+const webNew = (l) => l.web === true && !!l.remind && !['won', 'no'].includes(l.status || '');
+const sinceShort = (iso) => { const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 6e4)); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.floor(m / 60) + 'h ago' : ago(Math.floor(m / 1440)); };
+const webText = (l) => 'Hey, this is Ryder with PriceWink. ' + (l.webAsk && l.webAsk !== 'Not sure' ? 'I saw you asked about the ' + l.webAsk + ' plan for ' + l.name + '. Want me to go over how it works?' : 'I got your request for ' + l.name + ' and I’m starting on your demo. Do you have any pictures of your work you want me to use?');
 function scriptFor(l) {
+  if (webNew(l)) return { head: 'They asked for this', text: 'Hey, is this the owner of ' + l.name + '? This is Ryder with PriceWink. You just ' + (l.webAsk ? 'asked about our plans' : 'asked for a free demo') + ' on my website, so I wanted to reach out myself. What kind of jobs do you want more of right now?' };
   const st = l.status || '';
   const hi = 'Hi' + (l.first ? ', is this ' + l.first + '?' : ',') + ' this is Ryder, I’m local here in Knoxville. ';
   const n = l.name || 'your business';
@@ -413,6 +420,7 @@ function pickRow(label, options, cur, onPick) {
   w.append(row); return w;
 }
 function textFor(l) {
+  if (webNew(l)) return webText(l);
   const st = l.status || '';
   if (st === 'no' || st === 'won' || !(l.called || st)) return '';
   const hi = 'Hi' + (l.first ? ' ' + l.first : '') + ', ';
@@ -457,7 +465,7 @@ function renderLeads() {
   const rank = { interested: 0, callback: 1, sent: 2, info: 2, voicemail: 3, noanswer: 4, won: 5, no: 6 };
   list.sort((a, b) => {
     if (leadFilter === 'due' && !q) return ((rank[a.status] ?? 9) - (rank[b.status] ?? 9)) || ((dueIn(a) ?? 0) - (dueIn(b) ?? 0));
-    if (leadFilter === 'todo' && !q) return ((fitOf(b) ?? -1) - (fitOf(a) ?? -1)) || ((a.order || 0) - (b.order || 0));
+    if (leadFilter === 'todo' && !q) return (webNew(b) - webNew(a)) || ((fitOf(b) ?? -1) - (fitOf(a) ?? -1)) || ((a.order || 0) - (b.order || 0));
     if (leadFilter === 'follow' || leadFilter === 'retry') return ((rank[a.status] ?? 9) - (rank[b.status] ?? 9)) || ((daysSince(b.updatedAt) ?? 0) - (daysSince(a.updatedAt) ?? 0));
     return ((fitOf(b) ?? -1) - (fitOf(a) ?? -1)) || String(a.name).localeCompare(String(b.name));
   });
@@ -478,7 +486,7 @@ function leadCard(l) {
   top.append(m);
   const st = l.status || '';
   if (st) { const o = OUT[st]; top.append(h('span', 'pill ' + (o ? o[3] : 't-gray'), o ? o[1] : st)); }
-  else top.append(h('span', 'pill t-gray', 'New'));
+  else top.append(webNew(l) ? h('span', 'pill t-y', 'From website') : h('span', 'pill t-gray', 'New'));
   card.append(top);
 
   const chips = h('div', 'lead-chips');
@@ -516,12 +524,15 @@ function needsList(it) {
   if (s.pastDue) out.push({ w: 0, name: plural(s.pastDue, 'subscription is', 'subscriptions are') + ' past due', sub: 'A card didn’t go through in Stripe', open: () => window.open('https://dashboard.stripe.com/subscriptions?status=past_due', '_blank', 'noopener') });
   for (const r of billRows()) if (r.due && r.late) out.push({ w: 1, n: r.lateBy, name: r.c.name, sub: money(r.due) + ' monthly was due ' + monthLabel(thisMonth()) + ' ' + r.day, open: () => openClient(r.c), pay: r });
   for (const d of it.deals) { if (!['Lead', 'Pitched', 'Demo sent', 'Deciding'].includes(d.stage)) continue; const q = dealQuiet(d); if (q >= 0) out.push({ w: d.stage === 'Deciding' ? 2 : d.stage === 'Demo sent' ? 3 : 5, n: q, name: d.name, sub: d.stage + ' · last contact ' + (d.lastTouch ? ago(-dayDiff(d.lastTouch)) : 'not logged'), open: () => openDeal(d), row: d, c: 'deals' }); }
+  for (const l of it.leads) if (webNew(l) && isDue(l)) out.push({ w: -1, n: Date.parse(l.webAt) / 1e6, name: l.name, web: true, sub: (l.webAsk ? 'Asked about ' + l.webAsk : 'Asked for a demo') + ' on your website ' + sinceShort(l.webAt), open: () => openLead(l), row: l, c: 'leads' });
   const inPlay = new Set(it.deals.map((d) => d.id));
   const rank = { interested: 2, callback: 3, sent: 4, info: 4 };
-  for (const l of it.leads) if (isDue(l) && (FOLLOW.has(l.status || '') || l.remind) && !inPlay.has(l.id)) out.push({ w: rank[l.status] ?? 5, n: -(dueIn(l) ?? 0), name: l.name, sub: (l.status ? OUT[l.status][1] + ' ' + ago(daysSince(l.updatedAt) ?? 0) : 'Reminder set for today'), open: () => openLead(l), row: l, c: 'leads' });
+  for (const l of it.leads) if (isDue(l) && !webNew(l) && (FOLLOW.has(l.status || '') || l.remind) && !inPlay.has(l.id)) out.push({ w: rank[l.status] ?? 5, n: -(dueIn(l) ?? 0), name: l.name, sub: (l.status ? OUT[l.status][1] + ' ' + ago(daysSince(l.updatedAt) ?? 0) : 'Reminder set for today'), open: () => openLead(l), row: l, c: 'leads' });
   for (const r of it.renewals) { const n = r.renews ? dayDiff(r.renews) : 999; if (n <= 30) out.push({ w: 1, n: 30 - n, name: r.name, sub: n < 0 ? 'Renewal date passed' : 'Domain renews in ' + plural(n, 'day', 'days'), open: () => window.open('https://porkbun.com/account/domainsSpeedy', '_blank', 'noopener') }); }
   return out.sort((a, b) => a.w - b.w || (b.n || 0) - (a.n || 0));
 }
+// Replying isn't a cold call, so it doesn't count toward calls. It comes back in 2 days if nothing else is logged.
+const logReply = (l) => save('leads', l.id, { ...clean(l), status: 'info', called: true, updatedAt: new Date().toISOString(), remind: '' }, 'Replied to ' + l.name);
 function renderNeeds(it) {
   const el = $('needs'), list = needsList(it); el.replaceChildren();
   $('need-count').textContent = list.length ? list.length + ' waiting' : '';
@@ -529,6 +540,7 @@ function renderNeeds(it) {
   for (const x of list.slice(0, needAll ? 60 : 6)) {
     const row = h('div', 'need clickable'); row.onclick = (e) => { if (!e.target.closest('a,button')) x.open(); };
     const m = h('div', 'row-m'); m.append(h('div', 'row-t', x.name), h('div', 'row-s', x.sub));
+    if (x.web) row.classList.add('web');
     const a = h('div', 'need-a');
     if (x.pay) { const b = h('button', 'btn sm', 'Mark paid'); b.type = 'button'; b.onclick = () => markPaid(x.pay); a.append(b); }
     if (x.row) {
@@ -537,6 +549,7 @@ function renderNeeds(it) {
       if (tel) { const c = h('a', 'btn sm icon call'); c.href = 'tel:' + tel; c.setAttribute('aria-label', 'Call ' + x.name); c.append(icon('phone')); a.append(c); }
       const z = h('button', 'btn sm icon'); z.type = 'button'; z.title = 'Remind me in 3 days'; z.setAttribute('aria-label', 'Remind me about ' + x.name + ' in 3 days'); z.append(icon('clock'));
       z.onclick = () => save(x.c, x.row.id, { ...clean(x.row), remind: plusDays(3) }, 'Reminder in 3 days'); a.append(z);
+      if (x.web) { const k = h('button', 'btn sm icon'); k.type = 'button'; k.title = 'I replied'; k.setAttribute('aria-label', 'Mark ' + x.name + ' as replied'); k.append(icon('check')); k.onclick = () => logReply(x.row); a.append(k); }
       if (x.c === 'deals') { const k = h('button', 'btn sm icon'); k.type = 'button'; k.title = 'I followed up today'; k.setAttribute('aria-label', 'Followed up with ' + x.name + ' today'); k.append(icon('check')); k.onclick = () => save('deals', x.row.id, { ...clean(x.row), lastTouch: dayKey(Date.now()), remind: '' }, 'Followed up with ' + x.name); a.append(k); }
     }
     row.append(avatar(x.name), m, a); el.append(row);

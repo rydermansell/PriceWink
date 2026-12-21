@@ -1,7 +1,7 @@
 import { validSession, json } from '../lib/core.js';
 
-// Everything is private except the login page, its API, the widget feed (own key) and app icons.
-const OPEN = new Set(['/login', '/login.html', '/api/login', '/api/widget', '/manifest.webmanifest', '/icon-180.png', '/icon-192.png', '/icon-512.png', '/favicon.svg', '/inter-tight.woff2']);
+// Everything is private except the login page, its API, the widget feed (own key), the website form intake (write-only) and app icons.
+const OPEN = new Set(['/login', '/login.html', '/api/login', '/api/widget', '/api/site-lead', '/manifest.webmanifest', '/icon-180.png', '/icon-192.png', '/icon-512.png', '/favicon.svg', '/inter-tight.woff2']);
 
 export async function onRequest(context) {
   const { request, env, next } = context;
