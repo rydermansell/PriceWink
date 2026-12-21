@@ -1,7 +1,7 @@
 import { validSession, json } from '../lib/core.js';
 
 // Everything is private except the login page, its API, the widget feed (own key) and app icons.
-const OPEN = new Set(['/login', '/login.html', '/api/login', '/api/widget', '/manifest.webmanifest', '/icon-180.png', '/icon-192.png', '/icon-512.png', '/favicon.svg']);
+const OPEN = new Set(['/login', '/login.html', '/api/login', '/api/widget', '/manifest.webmanifest', '/icon-180.png', '/icon-192.png', '/icon-512.png', '/favicon.svg', '/inter-tight.woff2']);
 
 export async function onRequest(context) {
   const { request, env, next } = context;
@@ -19,6 +19,6 @@ export async function onRequest(context) {
   res.headers.set('referrer-policy', 'no-referrer');
   res.headers.set('x-content-type-options', 'nosniff');
   res.headers.set('x-robots-tag', 'noindex, nofollow');
-  if (!/\.(png|svg|ico)$/.test(url.pathname)) res.headers.set('cache-control', 'no-cache, must-revalidate');
+  if (!/\.(png|svg|ico|woff2)$/.test(url.pathname)) res.headers.set('cache-control', 'no-cache, must-revalidate');
   return res;
 }

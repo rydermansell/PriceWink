@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#09090B">
+<meta name="theme-color" content="#0E1B2E">
+<script>(()=>{let t;try{t=localStorage.getItem("pw-theme")}catch{}if(t!=="light"&&t!=="dark")t=t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t})()</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,10 +14,18 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3">
-<link rel="stylesheet" href="/app.css?v=2">
+<link rel="stylesheet" href="/app.css?v=10">
 </head>
 <body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice">
+<defs><linearGradient id="sc1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--r1)"/><stop offset="1" style="stop-color:var(--r2)"/></linearGradient><linearGradient id="sc2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" style="stop-color:var(--r4)"/><stop offset="1" style="stop-color:var(--r3)"/></linearGradient></defs>
+<path d="M-80 720C180 560 300 860 560 700S880 380 1280 520V640C940 520 840 800 600 860S180 760 -80 900Z" fill="url(#sc2)" opacity=".75"/>
+<path d="M430 -60C520 120 760 60 860 210S1040 420 1290 300V130C1120 220 1080 60 960 -60Z" fill="url(#sc1)"/>
+<path d="M-60 250C80 190 150 330 300 270S420 90 380 -60H250C290 60 230 150 130 150S-10 110 -60 130Z" fill="url(#sc2)" opacity=".5"/>
+</svg></div>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
 <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
 <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
@@ -67,7 +76,11 @@
       <span class="mark"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#0B1B33"/><g transform="rotate(-20 18 21)"><path d="M12 13h14.5a2.5 2.5 0 0 1 2.5 2.5v11a2.5 2.5 0 0 1-2.5 2.5H12l-6-8z" fill="#FFC933"/><circle cx="12.6" cy="21" r="2.2" fill="#0B1B33"/></g><path d="M32.5 5q.7 2.8 3.5 3.5q-2.8.7-3.5 3.5q-.7-2.8-3.5-3.5q2.8-.7 3.5-3.5z" fill="#FFC933"/></svg></span>
       <div><div class="title"><b>Price</b>Wink</div><div class="subtle" id="today-label">&nbsp;</div></div>
     </div>
-    <button class="icon-btn" id="refresh" type="button" aria-label="Refresh"><svg class="i"><use href="#i-refresh"/></svg></button>
+    <div class="tools">
+      <button class="find" id="find" type="button" aria-label="Search or add"><svg class="i"><use href="#i-search"/></svg><span>Search or add</span><kbd id="find-k"></kbd></button>
+      <button class="icon-btn" id="settings" type="button" aria-label="Settings"><svg class="i"><use href="#i-sliders"/></svg></button>
+      <button class="icon-btn" id="refresh" type="button" aria-label="Refresh"><svg class="i"><use href="#i-refresh"/></svg></button>
+    </div>
   </div>
 </header>
 
@@ -110,7 +123,7 @@
       </div>
 
       <div class="card next">
-        <div class="card-h"><div class="card-t"><span class="ico t-blue"><svg class="i"><use href="#i-clock"/></svg></span>Up next</div><span class="mono subtle" id="nx-when"></span></div>
+        <div class="card-h"><div class="card-t"><span class="ico"><svg class="i"><use href="#i-clock"/></svg></span>Up next</div><span class="mono subtle" id="nx-when"></span></div>
         <div class="nx-title" id="nx-title">&nbsp;</div>
         <div class="nx-sub" id="nx-sub">&nbsp;</div>
         <div class="nx-sep"></div>
@@ -120,68 +133,71 @@
     </div>
 
     <div class="stats">
-      <div class="card stat"><div class="stat-top"><span class="lbl">Recurring</span><span class="ico sm t-green"><svg class="i"><use href="#i-trend"/></svg></span></div><div class="v num" id="k-mrr">&mdash;</div><div class="s mono"><b id="k-active">&mdash;</b> paying monthly</div></div>
+      <div class="card stat"><div class="stat-top"><span class="lbl">Recurring</span><span class="ico sm"><svg class="i"><use href="#i-trend"/></svg></span></div><div class="v num" id="k-mrr">&mdash;</div><div class="s mono"><b id="k-active">&mdash;</b> paying monthly</div></div>
       <div class="card stat"><div class="stat-top"><span class="lbl">Calls today</span><svg class="ring" id="k-ring" viewBox="0 0 36 36"></svg></div><div class="v num"><span id="k-calls">&mdash;</span><span class="of mono">/<span id="k-callgoal">20</span></span></div><div class="spark" id="k-spark" role="img" aria-label="Calls per day, last 14 days"></div></div>
       <div class="card stat"><div class="stat-top"><span class="lbl">Follow-ups due</span><span class="ico sm t-red"><svg class="i"><use href="#i-flame"/></svg></span></div><div class="v num" id="k-overdue">&mdash;</div><div class="s mono">ready to text</div></div>
-      <div class="card stat"><div class="stat-top"><span class="lbl">Set aside for taxes</span><span class="ico sm t-orange"><svg class="i"><use href="#i-shield"/></svg></span></div><div class="v num" id="k-tax">&mdash;</div><div class="s mono">25% of <b id="k-earned">&mdash;</b></div></div>
+      <div class="card stat"><div class="stat-top"><span class="lbl">DMs today</span><svg class="ring" id="k-dmring" viewBox="0 0 36 36"></svg></div><div class="stat-row"><div class="v num"><span id="k-dms">&mdash;</span><span class="of mono">/<span id="k-dmgoal">10</span></span></div><button class="btn sm pri" type="button" id="dm-add"><svg class="i"><use href="#i-plus"/></svg>Log one</button></div></div>
     </div>
 
-    <div class="mid-grid">
+    <div class="grid home-grid">
       <div class="card">
-        <div class="card-h"><div class="card-t"><span class="ico t-y"><svg class="i"><use href="#i-dollar"/></svg></span>Revenue, last 6 months</div><span class="mono subtle" id="rev-total"></span></div>
-        <div class="chart" id="c-months" role="img" aria-label="Income in each of the last six months"></div>
+        <div class="card-h"><div class="card-t"><span class="ico y"><svg class="i"><use href="#i-bolt"/></svg></span>Needs you</div><span class="mono subtle" id="need-count"></span></div>
+        <div id="needs"></div>
+        <button class="btn sm ghost" type="button" id="need-more" hidden style="margin-top:8px"></button>
       </div>
       <div class="card">
-        <div class="card-h"><div class="card-t"><span class="ico t-purple"><svg class="i"><use href="#i-target"/></svg></span>Path to $1,000 a month</div><span class="mono subtle" id="p-have"></span></div>
-        <div class="dots" id="p-dots"></div>
-        <p class="sentence" id="p-text">&nbsp;</p>
-        <div class="kv"><div><span>Open deals could add</span><b class="num" id="k-pipe">&mdash;</b></div><div><span>Open deals</span><b class="num" id="k-open">&mdash;</b></div><div><span>Signup rate</span><b class="num" id="p-rate">&mdash;</b></div></div>
-      </div>
-    </div>
-
-    <div class="grid" style="margin-top:14px">
-      <div class="card">
-        <div class="card-h"><div class="card-t"><span class="ico t-red"><svg class="i"><use href="#i-flame"/></svg></span>Follow up now</div><button class="btn sm ghost" type="button" data-goto="calls" data-filter="follow">See all<svg class="i"><use href="#i-right"/></svg></button></div>
-        <ul class="rows" id="hot"></ul>
-      </div>
-      <div class="card">
-        <div class="card-h"><div class="card-t"><span class="ico t-blue"><svg class="i"><use href="#i-cal"/></svg></span>Next 7 days</div><span class="subtle">Google Calendar</span></div>
+        <div class="card-h"><div class="card-t"><span class="ico"><svg class="i"><use href="#i-cal"/></svg></span>Next 7 days</div><span class="subtle">Google Calendar</span></div>
         <div class="scroll" id="calendar"></div>
       </div>
       <div class="card">
-        <div class="card-h"><div class="card-t"><span class="ico t-teal"><svg class="i"><use href="#i-list"/></svg></span>Checklist</div><span class="subtle mono" id="tasks-left"></span></div>
+        <div class="card-h"><div class="card-t"><span class="ico"><svg class="i"><use href="#i-list"/></svg></span>Checklist</div><span class="subtle mono" id="tasks-left"></span></div>
         <div id="tasks"></div>
         <form class="form" id="task-form"><input class="in" name="todo" placeholder="Add a to-do" aria-label="New to-do" maxlength="120" autocomplete="off"><button class="btn" type="submit"><svg class="i"><use href="#i-plus"/></svg>Add</button></form>
       </div>
     </div>
 
+    <div class="mid-grid">
+      <div class="card">
+        <div class="card-h"><div class="card-t"><span class="ico y"><svg class="i"><use href="#i-dollar"/></svg></span>Revenue, last 6 months</div><span class="mono subtle" id="rev-total"></span></div>
+        <div class="chart" id="c-months" role="img" aria-label="Income in each of the last six months"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><div class="card-t"><span class="ico"><svg class="i"><use href="#i-target"/></svg></span><span id="p-title">Path to your goal</span></div><span class="mono subtle" id="p-have"></span></div>
+        <div class="dots" id="p-dots"></div>
+        <p class="sentence" id="p-text">&nbsp;</p>
+        <div class="kv"><div><span>Open deals could add</span><b class="num" id="k-pipe">&mdash;</b></div><div><span>Open deals</span><b class="num" id="k-open">&mdash;</b></div><div><span>Calls per signup</span><b class="num" id="p-rate">&mdash;</b></div></div>
+      </div>
+    </div>
+
     <div class="card wins clickable" id="wins" style="margin-top:14px">
-      <div class="card-h"><div class="card-t"><span class="ico t-y"><svg class="i"><use href="#i-trophy"/></svg></span>Wins</div><span class="mono subtle" id="wins-count"></span></div>
+      <div class="card-h"><div class="card-t"><span class="ico y"><svg class="i"><use href="#i-trophy"/></svg></span>Wins</div><span class="mono subtle" id="wins-count"></span></div>
       <div class="wins-row" id="wins-row"></div>
       <div class="wins-next" id="wins-next"></div>
     </div>
 
-    <div class="sec-h"><h2><span class="ico sm t-gray"><svg class="i"><use href="#i-bolt"/></svg></span>Shortcuts</h2></div>
+    <div class="sec-h"><h2><span class="ico sm"><svg class="i"><use href="#i-bolt"/></svg></span>Shortcuts</h2></div>
     <div class="links">
-      <a class="ln" href="https://www.getpricewink.com" target="_blank" rel="noopener"><span class="ico t-y"><svg class="i"><use href="#i-globe"/></svg></span><span><b>getpricewink.com</b><small>Your website</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
-      <a class="ln" href="https://app.getpricewink.com" target="_blank" rel="noopener"><span class="ico t-blue"><svg class="i"><use href="#i-inbox"/></svg></span><span><b>Owner inbox</b><small>app.getpricewink.com</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
-      <a class="ln" href="https://dashboard.stripe.com" target="_blank" rel="noopener"><span class="ico t-purple"><svg class="i"><use href="#i-card"/></svg></span><span><b>Stripe</b><small>Invoices and payouts</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
-      <a class="ln" href="https://calendar.google.com" target="_blank" rel="noopener"><span class="ico t-teal"><svg class="i"><use href="#i-cal"/></svg></span><span><b>Google Calendar</b><small>Your schedule</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
-      <a class="ln" href="https://business.google.com" target="_blank" rel="noopener"><span class="ico t-green"><svg class="i"><use href="#i-star"/></svg></span><span><b>Google Business</b><small>Profiles and reviews</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
+      <a class="ln" href="https://www.getpricewink.com" target="_blank" rel="noopener"><span class="ico"><svg class="i"><use href="#i-globe"/></svg></span><span><b>getpricewink.com</b><small>Your website</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
+      <a class="ln" href="https://app.getpricewink.com" target="_blank" rel="noopener"><span class="ico"><svg class="i"><use href="#i-inbox"/></svg></span><span><b>Owner inbox</b><small>app.getpricewink.com</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
+      <a class="ln" href="https://dashboard.stripe.com" target="_blank" rel="noopener"><span class="ico"><svg class="i"><use href="#i-card"/></svg></span><span><b>Stripe</b><small>Invoices and payouts</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
+      <a class="ln" href="https://adsmanager.facebook.com" target="_blank" rel="noopener"><span class="ico"><svg class="i"><use href="#i-target"/></svg></span><span><b>Ads Manager</b><small>Client and PriceWink ads</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
+      <a class="ln" href="https://www.facebook.com/ads/library" target="_blank" rel="noopener"><span class="ico"><svg class="i"><use href="#i-search"/></svg></span><span><b>Ad Library</b><small>Check a lead&rsquo;s ads</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
+      <a class="ln" href="https://calendar.google.com" target="_blank" rel="noopener"><span class="ico"><svg class="i"><use href="#i-cal"/></svg></span><span><b>Google Calendar</b><small>Your schedule</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
+      <a class="ln" href="https://business.google.com" target="_blank" rel="noopener"><span class="ico"><svg class="i"><use href="#i-star"/></svg></span><span><b>Google Business</b><small>Profiles and reviews</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
       <a class="ln" href="https://console.twilio.com" target="_blank" rel="noopener"><span class="ico t-red"><svg class="i"><use href="#i-msg"/></svg></span><span><b>Twilio</b><small>Texting</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
-      <a class="ln" href="https://dash.cloudflare.com" target="_blank" rel="noopener"><span class="ico t-orange"><svg class="i"><use href="#i-cloud"/></svg></span><span><b>Cloudflare</b><small>Sites and this app</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
-      <a class="ln" href="https://porkbun.com/account/domainsSpeedy" target="_blank" rel="noopener"><span class="ico t-pink"><svg class="i"><use href="#i-globe"/></svg></span><span><b>Porkbun</b><small>Domains</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
+      <a class="ln" href="https://dash.cloudflare.com" target="_blank" rel="noopener"><span class="ico"><svg class="i"><use href="#i-cloud"/></svg></span><span><b>Cloudflare</b><small>Sites and this app</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
+      <a class="ln" href="https://porkbun.com/account/domainsSpeedy" target="_blank" rel="noopener"><span class="ico"><svg class="i"><use href="#i-globe"/></svg></span><span><b>Porkbun</b><small>Domains</small></span><svg class="i go"><use href="#i-arrow"/></svg></a>
     </div>
   </section>
 
   <!-- CALLS -->
   <section class="view" id="view-calls" data-view="calls" hidden>
-    <div class="vh"><h1>Calls</h1><div class="vh-acts"><button class="btn icon" type="button" id="call-settings" aria-label="Preview link settings"><svg class="i"><use href="#i-gear"/></svg></button><button class="btn" type="button" id="insights-btn"><svg class="i"><use href="#i-trend"/></svg>What&rsquo;s working</button><button class="btn" type="button" id="add-lead-btn"><svg class="i"><use href="#i-plus"/></svg>Add</button></div></div>
+    <div class="vh"><h1>Calls</h1><div class="vh-acts"><button class="btn" type="button" id="insights-btn"><svg class="i"><use href="#i-trend"/></svg>What&rsquo;s working</button><button class="btn" type="button" id="add-lead-btn"><svg class="i"><use href="#i-plus"/></svg>Add</button></div></div>
     <div class="callstats">
-      <div class="card cs"><span class="ico t-blue"><svg class="i"><use href="#i-phone"/></svg></span><div><div class="v num" id="c-today">&mdash;</div><small>Calls today</small></div></div>
-      <div class="card cs"><span class="ico t-purple"><svg class="i"><use href="#i-target"/></svg></span><div><div class="v num" id="c-week">&mdash;</div><small>This week</small></div></div>
-      <div class="card cs"><span class="ico t-green"><svg class="i"><use href="#i-users"/></svg></span><div><div class="v num" id="c-reach">&mdash;</div><small>Reached the owner</small></div></div>
-      <div class="card cs"><span class="ico t-y"><svg class="i"><use href="#i-trophy"/></svg></span><div><div class="v num" id="c-hot">&mdash;</div><small>Interested or signed</small></div></div>
+      <div class="card cs"><span class="ico"><svg class="i"><use href="#i-phone"/></svg></span><div><div class="v num" id="c-today">&mdash;</div><small>Calls today</small></div></div>
+      <div class="card cs"><span class="ico"><svg class="i"><use href="#i-target"/></svg></span><div><div class="v num" id="c-week">&mdash;</div><small>This week</small></div></div>
+      <div class="card cs"><span class="ico"><svg class="i"><use href="#i-users"/></svg></span><div><div class="v num" id="c-reach">&mdash;</div><small>Reached the owner</small></div></div>
+      <div class="card cs"><span class="ico"><svg class="i"><use href="#i-trophy"/></svg></span><div><div class="v num" id="c-hot">&mdash;</div><small>Interested or signed</small></div></div>
     </div>
 
     <form class="card form" id="lead-form" hidden style="margin:0 0 14px">
@@ -218,22 +234,22 @@
   <!-- PIPELINE -->
   <section class="view" id="view-pipeline" data-view="pipeline" hidden>
     <div class="vh"><h1>Pipeline</h1><details class="add" style="margin:0"><summary class="btn"><svg class="i"><use href="#i-plus"/></svg>Add deal</summary></details></div>
-    <form class="card form" id="deal-form" hidden style="margin:0 0 14px"><input class="in" name="biz" placeholder="Business name" aria-label="Business name" required maxlength="80" autocomplete="off"><input class="in" name="trade" placeholder="Trade" aria-label="Trade" maxlength="60" autocomplete="off"><input class="in" name="step" placeholder="Next step" aria-label="Next step" maxlength="140" autocomplete="off"><select class="in" name="stage" aria-label="Stage"><option>Lead</option><option>Pitched</option><option>Demo sent</option><option>Deciding</option></select><button class="btn pri" type="submit">Save deal</button></form>
+    <form class="card form" id="deal-form" hidden style="margin:0 0 14px"><input class="in" name="biz" placeholder="Business name" aria-label="Business name" required maxlength="80" autocomplete="off"><input class="in" name="trade" placeholder="Trade" aria-label="Trade" maxlength="60" autocomplete="off"><input class="in" name="step" placeholder="Next step" aria-label="Next step" maxlength="140" autocomplete="off"><select class="in" name="stage" aria-label="Stage"><option>Lead</option><option>Pitched</option><option>Demo sent</option><option>Deciding</option></select><select class="in" name="pkg" id="deal-pkg" aria-label="Package"></select><button class="btn pri" type="submit">Save deal</button></form>
     <div class="chips" id="stages" style="margin-bottom:12px"></div>
     <div class="board-w"><div class="board" id="board"></div></div>
 
-    <div class="sec-h"><h2><span class="ico sm t-green"><svg class="i"><use href="#i-brief"/></svg></span>Clients</h2><span class="note"><b id="k-founding">&mdash;</b> of 3 founding spots left</span></div>
+    <div class="sec-h"><h2><span class="ico sm"><svg class="i"><use href="#i-brief"/></svg></span>Clients</h2><span class="note" id="k-founding"></span></div>
     <div class="grid">
       <div id="client-list" style="display:grid;gap:12px"></div>
-      <div class="card"><div class="card-h"><div class="card-t"><span class="ico t-blue"><svg class="i"><use href="#i-globe"/></svg></span>Domains you manage</div></div><div id="domains"></div><p class="note" style="margin-top:12px">Keep auto-renew on in Porkbun. A lapsed domain takes a client&rsquo;s site offline.</p></div>
+      <div class="card"><div class="card-h"><div class="card-t"><span class="ico"><svg class="i"><use href="#i-globe"/></svg></span>Domains you manage</div></div><div id="domains"></div><p class="note" style="margin-top:12px">Keep auto-renew on in Porkbun. A lapsed domain takes a client&rsquo;s site offline.</p></div>
     </div>
   </section>
 
   <!-- MONEY -->
   <section class="view" id="view-money" data-view="money" hidden>
-    <div class="vh"><h1>Money</h1></div>
+    <div class="vh"><h1>Money</h1><button class="btn" type="button" id="export"><svg class="i"><use href="#i-download"/></svg>Export for taxes</button></div>
     <div class="card forecast">
-      <div class="card-h"><div class="card-t"><span class="ico t-green"><svg class="i"><use href="#i-cal"/></svg></span>Payday forecast</div><span class="mono subtle" id="fc-left"></span></div>
+      <div class="card-h"><div class="card-t"><span class="ico"><svg class="i"><use href="#i-cal"/></svg></span>Payday forecast</div><span class="mono subtle" id="fc-left"></span></div>
       <div class="fc-top"><div><span class="lbl">On track for by <span id="fc-end"></span></span><div class="v num" id="fc-total">&mdash;</div></div><div class="fc-side"><span class="lbl">Collected</span><b class="num" id="fc-got">&mdash;</b><span class="lbl">Still coming</span><b class="num" id="fc-due">&mdash;</b></div></div>
       <div class="track fc-track"><i id="fc-bar-got"></i><i id="fc-bar-due"></i></div>
       <ul class="rows" id="fc-rows"></ul>
@@ -241,18 +257,19 @@
     </div>
     <div class="grid" style="margin-top:14px">
       <div class="card">
-        <div class="card-h"><div class="card-t"><span class="ico t-purple"><svg class="i"><use href="#i-card"/></svg></span>Stripe</div><span class="chip t-gray" id="stripe-status">Checking</span></div>
+        <div class="card-h"><div class="card-t"><span class="ico"><svg class="i"><use href="#i-card"/></svg></span>Stripe</div><span class="chip t-gray" id="stripe-status">Checking</span></div>
         <dl class="kl">
-          <div><dt><span class="ico sm t-green"><svg class="i"><use href="#i-trend"/></svg></span>Subscription revenue</dt><dd class="num" id="s-mrr">&mdash;</dd></div>
-          <div><dt><span class="ico sm t-blue"><svg class="i"><use href="#i-users"/></svg></span>Active subscriptions</dt><dd class="num" id="s-active">&mdash;</dd></div>
-          <div><dt><span class="ico sm t-teal"><svg class="i"><use href="#i-check"/></svg></span>Payments received</dt><dd class="num" id="s-payments">&mdash;</dd></div>
+          <div><dt><span class="ico sm"><svg class="i"><use href="#i-trend"/></svg></span>Subscription revenue</dt><dd class="num" id="s-mrr">&mdash;</dd></div>
+          <div><dt><span class="ico sm"><svg class="i"><use href="#i-users"/></svg></span>Active subscriptions</dt><dd class="num" id="s-active">&mdash;</dd></div>
+          <div><dt><span class="ico sm"><svg class="i"><use href="#i-check"/></svg></span>Payments received</dt><dd class="num" id="s-payments">&mdash;</dd></div>
+          <div><dt><span class="ico sm"><svg class="i"><use href="#i-shield"/></svg></span>Set aside for taxes, 25% of <b id="k-earned">&mdash;</b></dt><dd class="num" id="k-tax">&mdash;</dd></div>
           <div><dt><span class="ico sm t-red"><svg class="i"><use href="#i-x"/></svg></span>Failed, last 30 days</dt><dd class="num" id="s-failed">&mdash;</dd></div>
-          <div><dt><span class="ico sm t-orange"><svg class="i"><use href="#i-clock"/></svg></span>Past due</dt><dd class="num" id="s-pastdue">&mdash;</dd></div>
+          <div><dt><span class="ico sm"><svg class="i"><use href="#i-clock"/></svg></span>Past due</dt><dd class="num" id="s-pastdue">&mdash;</dd></div>
         </dl>
         <p class="note" style="margin-top:12px">Bill monthly clients as a Stripe subscription and this fills in on its own.</p>
       </div>
       <div class="card">
-        <div class="card-h"><div class="card-t"><span class="ico t-green"><svg class="i"><use href="#i-wallet"/></svg></span>Payments outside Stripe</div></div>
+        <div class="card-h"><div class="card-t"><span class="ico"><svg class="i"><use href="#i-wallet"/></svg></span>Payments outside Stripe</div></div>
         <div class="table-w"><table><thead><tr><th>Date</th><th>Business</th><th>Type</th><th class="n">Amount</th><th></th></tr></thead><tbody id="ledger"></tbody></table></div>
         <details class="add"><summary class="btn"><svg class="i"><use href="#i-plus"/></svg>Log a payment</summary>
           <form class="form" id="pay-form"><input class="in" name="client" placeholder="Client" aria-label="Client" required maxlength="80" autocomplete="off"><input class="in" name="amount" type="number" min="1" step="0.01" placeholder="Amount" aria-label="Amount in dollars" required inputmode="decimal"><select class="in" name="kind" aria-label="Payment type"><option>Setup fee</option><option>Monthly</option><option>Other</option></select><input class="in" name="date" type="date" aria-label="Date" required><button class="btn pri" type="submit">Save payment</button></form>
@@ -261,16 +278,16 @@
       </div>
     </div>
     <div class="grid" style="margin-top:12px">
-      <div class="card"><div class="card-h"><div class="card-t"><span class="ico t-y"><svg class="i"><use href="#i-trend"/></svg></span>Growth projection</div></div>
-        <p class="sentence">At <b id="sim-rate">2</b> new clients a month, monthly recurring revenue passes <b>$1,000</b> in <b id="sim-months">&mdash;</b>.</p>
+      <div class="card"><div class="card-h"><div class="card-t"><span class="ico"><svg class="i"><use href="#i-trend"/></svg></span>Growth projection</div></div>
+        <p class="sentence">At <b id="sim-rate">2</b> new clients a month, monthly recurring revenue passes <b id="sim-goal">$1,000</b> in <b id="sim-months">&mdash;</b>.</p>
         <input id="rate" class="range" type="range" min="1" max="6" step="1" value="2" aria-label="New clients per month">
         <div class="range-l"><span>1 a month</span><span>6 a month</span></div>
         <div class="sim" id="c-sim" role="img" aria-label="Projected monthly recurring revenue for the next 12 months"></div>
-        <p class="note">Assumes 3% of clients cancel each month.</p>
+        <p class="note" id="sim-note"></p>
       </div>
-      <div class="card"><div class="card-h"><div class="card-t"><span class="ico t-blue"><svg class="i"><use href="#i-users"/></svg></span>Value of one client</div></div>
-        <div class="ue"><div><span>Setup</span><b>$249</b></div><div><span>Monthly</span><b>$99</b></div><div><span>First year</span><b>$1,437</b></div><div class="hl"><span>Two years</span><b>$2,625</b></div></div>
-        <p class="sentence">A free month for a referral costs <b>$99</b> and can bring in a client worth <b>$2,625</b> over two years.</p>
+      <div class="card"><div class="card-h"><div class="card-t"><span class="ico"><svg class="i"><use href="#i-users"/></svg></span>What each client is worth</div></div>
+        <div class="table-w"><table class="pk"><thead><tr><th>Package</th><th class="n">Setup</th><th class="n">Monthly</th><th class="n">First year</th></tr></thead><tbody id="pk-rows"></tbody></table></div>
+        <p class="note" id="pk-note" style="margin-top:12px"></p>
       </div>
     </div>
   </section>
@@ -278,6 +295,6 @@
   <footer class="foot"><span id="updated">PriceWink</span><button type="button" id="logout">Sign out</button></footer>
 </main>
 <div class="toast" id="toast" hidden></div>
-<script src="/app.js?v=2"></script>
+<script src="/app.js?v=10"></script>
 </body>
 </html>

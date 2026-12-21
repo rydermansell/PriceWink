@@ -20,9 +20,10 @@ const RETRY = new Set(['noanswer', 'voicemail']);
 const SITE = { none: ['No website', 't-red'], facebook: ['Facebook only', 't-orange'], weak: ['Weak site', 't-y'], site: ['Has website', 't-gray'], '': ['Website?', 't-gray'] };
 const ADS = { broken: ['Ads broken', 't-red'], none: ['No ads', 't-orange'], boosting: ['Only boosting', 't-y'], stopped: ['Ads stopped', 't-y'], running: ['Ads running', 't-gray'], '': ['Ads?', 't-gray'] };
 const ADS_PICK = [['broken', 'Running, targeting broken'], ['none', 'No ads'], ['boosting', 'Only boosting posts'], ['stopped', 'Used to run, stopped'], ['running', 'Running, look fine']];
+// What PriceWink sells: name, setup, monthly.
+const PACKAGES = [['Get Found', 249, 99], ['Get Leads (Meta ads)', 0, 200], ['Meta ads + AI texting', 0, 300], ['Full Growth', 249, 349]];
 const TARGET = [['website', 'Website'], ['ads', 'Meta ads']];
 const targetOf = (l) => (l.target === 'ads' ? 'ads' : 'website');
-const AV = ['t-y', 't-blue', 't-green', 't-purple', 't-orange', 't-teal', 't-pink', 't-red'];
 
 const $ = (id) => document.getElementById(id);
 const money = (v) => '$' + Math.round(Number(v) || 0).toLocaleString('en-US');
@@ -34,8 +35,7 @@ const fmtTime = (d) => new Date(d).toLocaleTimeString('en-US', { timeZone: TZ, h
 const dayKey = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: TZ });
 const monthLabel = (key, long) => new Date(key + '-15T12:00:00Z').toLocaleDateString('en-US', { month: long ? 'long' : 'short', year: long ? 'numeric' : undefined, timeZone: 'UTC' });
 const initials = (name) => String(name || '?').replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
-const tintFor = (name) => { let x = 0; for (const c of String(name)) x = (x * 31 + c.charCodeAt(0)) >>> 0; return AV[x % AV.length]; };
-const avatar = (name) => h('span', 'avatar ' + tintFor(name), initials(name));
+const avatar = (name) => h('span', 'avatar', initials(name));
 const daysSince = (iso) => { if (!iso) return null; const t = Date.parse(iso); return isNaN(t) ? null : Math.max(0, Math.floor((Date.now() - t) / 864e5)); };
 const ago = (d) => d == null ? '' : d === 0 ? 'today' : d === 1 ? '1 day ago' : d + ' days ago';
 const telOf = (p) => { let t = String(p || '').replace(/[^\d+]/g, ''); if (/^\d{10}$/.test(t)) t = '+1' + t; return t; };
@@ -44,9 +44,13 @@ const tipBody = (l) => String(l.tip || '').replace(/^Fit \d+\/10( so far)?( \([^
 const siteGroup = (s) => (s === 'none' || s === 'facebook') ? 'nosite' : s === 'weak' ? 'weak' : s === 'site' ? 'site' : '';
 // Follow-up timing: how many days after the last touch each status comes back up.
 const DUE_AFTER = { sent: 3, info: 2, interested: 2, callback: 1, voicemail: 2, noanswer: 2 };
-const dueIn = (l) => { const n = DUE_AFTER[l.status || '']; if (n == null) return null; const d = daysSince(l.updatedAt); return d == null ? 0 : n - d; };
+const dayDiff = (key) => Math.round((Date.parse(key + 'T12:00:00Z') - Date.parse(dayKey(Date.now()) + 'T12:00:00Z')) / 864e5);
+const dueIn = (l) => { if (l.remind && !['won', 'no'].includes(l.status || '')) return dayDiff(l.remind); const n = DUE_AFTER[l.status || '']; if (n == null) return null; const d = daysSince(l.updatedAt); return d == null ? 0 : n - d; };
 const isDue = (l) => { const x = dueIn(l); return x != null && x <= 0; };
 const DEFAULT_PREVIEW = 'https://www.getpricewink.com';
+const goalNow = () => (state && state.summary.goal) || PLAN.GOAL;
+const callGoal = () => Number(settings().callGoal) || PLAN.CALL_GOAL;
+const dmGoal = () => Number(settings().dmGoal) || 10;
 const settings = () => (state && state.items.settings.find((x) => x.id === 'main')) || {};
 
 let state = null, simRate = 2, tab = 'home', leadFilter = 'todo', siteFilter = '', query = '', showCount = 30;
@@ -159,15 +163,18 @@ function render() {
 
   // stats
   countUp($('k-mrr'), s.mrr);
-  $('k-active').textContent = s.activeClients;
+  $('k-active').textContent = s.payingClients ?? s.activeClients;
   $('k-calls').textContent = cs.today;
-  $('k-callgoal').textContent = PLAN.CALL_GOAL;
-  drawRing($('k-ring'), cs.today / PLAN.CALL_GOAL);
+  $('k-callgoal').textContent = callGoal();
+  drawRing($('k-ring'), cs.today / callGoal());
+  const dms = (it.dms || []).filter((d) => dayKey(d.at) === dayKey(Date.now())).length;
+  $('k-dms').textContent = dms; $('k-dmgoal').textContent = dmGoal();
+  drawRing($('k-dmring'), dms / dmGoal());
   drawSpark(it.calls);
   const ov = $('k-overdue'); ov.textContent = overdue; ov.classList.toggle('bad', overdue > 0);
   countUp($('k-tax'), s.taxReserve);
   $('k-earned').textContent = money(s.earnedAll);
-  $('k-founding').textContent = s.foundingLeft;
+  $('k-founding').textContent = s.foundingLeft ? plural(s.foundingLeft, 'founding spot', 'founding spots') + ' left' : plural(s.activeClients, 'active client', 'active clients');
   renderPath(s, it);
 
   const nextEv = upcoming(state.calendar)[0];
@@ -178,7 +185,7 @@ function render() {
   const sub = bits.join(' · '); $('hello-sub').textContent = sub.charAt(0).toUpperCase() + sub.slice(1);
 
   renderNext(it.leads);
-  renderHot(it.leads);
+  renderNeeds(it);
   renderCalendar(state.calendar);
   renderTasks(it.tasks);
   renderCalls(cs);
@@ -188,6 +195,7 @@ function render() {
   renderLedger(it.payments);
   renderStripe(state.stripe, s.stripe);
   renderForecast();
+  renderPackages();
   renderWins();
   if (tab === 'money') renderSim();
   $('updated').textContent = 'Updated ' + fmtTime(Date.now());
@@ -239,16 +247,17 @@ function renderNext(leads) {
 }
 
 function renderPath(s, it) {
-  const total = Math.ceil(PLAN.GOAL / PLAN.MONTHLY);
-  const have = Math.min(total, s.activeClients);
-  const likely = Math.min(total - have, Math.round(s.pipelineMrr / PLAN.MONTHLY));
+  const goal = goalNow(), total = 10, per = goal / total;
+  const have = Math.min(total, Math.floor(s.mrr / per + 1e-9));
+  const likely = Math.min(total - have, Math.floor((s.mrr + s.pipelineMrr) / per + 1e-9) - have);
   const el = $('p-dots'); el.replaceChildren();
-  for (let i = 0; i < total; i++) { const d = h('i', i < have ? 'on' : i < have + likely ? 'maybe' : ''); d.style.animation = `rise .5s ${i * 40}ms cubic-bezier(.2,.7,.2,1) both`; el.append(d); }
-  $('p-have').textContent = have + ' / ' + total;
-  const need = Math.max(0, total - have);
+  for (let i = 0; i < total; i++) { const d = h('i', i < have ? 'on' : i < have + likely ? 'maybe' : ''); d.title = money(per * (i + 1)) + ' a month'; if (firstRender) d.style.animation = `rise .5s ${i * 40}ms cubic-bezier(.2,.7,.2,1) both`; el.append(d); }
+  $('p-title').textContent = 'Path to ' + money(goal) + ' a month';
+  $('p-have').textContent = money(s.mrr) + ' now';
+  const need = Math.max(0, goal - s.mrr);
   const p = $('p-text'); p.replaceChildren();
-  if (!need) p.append(document.createTextNode('You’ve hit $1,000 a month in recurring revenue.'));
-  else p.append(h('b', null, plural(need, 'more client', 'more clients')), document.createTextNode(' at ' + money(PLAN.MONTHLY) + '/mo gets you there. Purple squares are deals your pipeline will likely close.'));
+  if (!need) p.append(document.createTextNode('You’ve passed ' + money(goal) + ' a month in recurring revenue. Raise the goal in Settings.'));
+  else p.append(h('b', null, money(need) + ' a month to go.'), document.createTextNode(' That’s ' + plural(Math.ceil(need / 349), 'Full Growth client', 'Full Growth clients') + ' or ' + Math.ceil(need / 99) + ' on Get Found.' + (likely ? ' The pale squares are what your open deals will likely add.' : '')));
   $('k-pipe').textContent = '+' + money(s.pipelineMrr) + '/mo';
   $('k-open').textContent = s.openDeals;
   const wins = it.calls.filter((c) => c.outcome === 'won').length, n = it.calls.length;
@@ -260,15 +269,15 @@ function drawSpark(calls) {
   const days = [];
   for (let i = 13; i >= 0; i--) days.push(dayKey(Date.now() - i * 864e5));
   const by = {}; for (const c of calls) { const k = dayKey(c.at); by[k] = (by[k] || 0) + 1; }
-  const max = Math.max(PLAN.CALL_GOAL / 2, ...days.map((d) => by[d] || 0));
+  const max = Math.max(callGoal() / 2, ...days.map((d) => by[d] || 0));
   days.forEach((d, i) => { const b = h('i', i === 13 ? 'today' : by[d] ? 'on' : ''); b.title = d + ': ' + (by[d] || 0); el.append(b); requestAnimationFrame(() => { b.style.height = Math.max(2, 22 * (by[d] || 0) / max) + 'px'; }); });
 }
 
 function drawRing(svg, frac) {
   svg.replaceChildren();
   const C = 2 * Math.PI * 14;
-  svg.append(svgEl('circle', { cx: 18, cy: 18, r: 14, fill: 'none', stroke: 'rgba(255,255,255,.08)', 'stroke-width': 4 }));
-  svg.append(svgEl('circle', { cx: 18, cy: 18, r: 14, fill: 'none', stroke: frac >= 1 ? '#4ADE80' : '#FFC933', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-dasharray': `${Math.max(frac > 0 ? 2 : 0, C * Math.min(1, frac))} ${C}`, transform: 'rotate(-90 18 18)' }));
+  svg.append(svgEl('circle', { cx: 18, cy: 18, r: 14, fill: 'none', stroke: 'rgb(var(--k)/.1)', 'stroke-width': 4 }));
+  svg.append(svgEl('circle', { cx: 18, cy: 18, r: 14, fill: 'none', stroke: frac >= 1 ? 'var(--green)' : '#FFC933', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-dasharray': `${Math.max(frac > 0 ? 2 : 0, C * Math.min(1, frac))} ${C}`, transform: 'rotate(-90 18 18)' }));
 }
 
 function drawMonths(months) {
@@ -279,25 +288,25 @@ function drawMonths(months) {
   const svg = svgEl('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}` });
   const defs = svgEl('defs', {});
   const lg = svgEl('linearGradient', { id: 'revl', x1: 0, y1: 0, x2: 1, y2: 0 });
-  lg.append(svgEl('stop', { offset: 0, 'stop-color': '#60A5FA' }), svgEl('stop', { offset: .6, 'stop-color': '#A78BFA' }), svgEl('stop', { offset: 1, 'stop-color': '#FFC933' }));
+  lg.append(svgEl('stop', { offset: 0, 'stop-color': '#FFC933' }), svgEl('stop', { offset: 1, 'stop-color': '#F2AE00' }));
   const ag = svgEl('linearGradient', { id: 'reva', x1: 0, y1: 0, x2: 0, y2: 1 });
-  ag.append(svgEl('stop', { offset: 0, 'stop-color': '#FFC933', 'stop-opacity': '.22' }), svgEl('stop', { offset: 1, 'stop-color': '#FFC933', 'stop-opacity': '0' }));
+  ag.append(svgEl('stop', { offset: 0, 'stop-color': '#FFC933', 'stop-opacity': '.45' }), svgEl('stop', { offset: 1, 'stop-color': '#FFC933', 'stop-opacity': '0' }));
   const gl = svgEl('filter', { id: 'glow', x: '-20%', y: '-50%', width: '140%', height: '200%' });
   gl.append(svgEl('feGaussianBlur', { stdDeviation: 4 }));
   defs.append(lg, ag, gl); svg.append(defs);
-  for (let i = 0; i < months.length; i++) svg.append(svgEl('line', { x1: x(i), x2: x(i), y1: M.t - 6, y2: H - M.b, stroke: 'rgba(255,255,255,.04)' }));
+  for (let i = 0; i < months.length; i++) svg.append(svgEl('line', { x1: x(i), x2: x(i), y1: M.t - 6, y2: H - M.b, stroke: 'rgb(var(--k)/.07)' }));
   const pts = months.map((m, i) => [x(i), y(m.total)]);
   let d = `M${pts[0][0]},${pts[0][1]}`;
   for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], cx = (x0 + x1) / 2; d += ` C${cx},${y0} ${cx},${y1} ${x1},${y1}`; }
   svg.append(svgEl('path', { d: `${d} L${pts.at(-1)[0]},${H - M.b} L${pts[0][0]},${H - M.b}Z`, fill: 'url(#reva)' }));
-  const glow = svgEl('path', { d, fill: 'none', stroke: 'url(#revl)', 'stroke-width': 6, opacity: .45, filter: 'url(#glow)' });
-  const line = svgEl('path', { d, fill: 'none', stroke: 'url(#revl)', 'stroke-width': 2.2, 'stroke-linecap': 'round' });
+  const glow = svgEl('path', { d, fill: 'none', stroke: 'url(#revl)', 'stroke-width': 6, opacity: .25, filter: 'url(#glow)' });
+  const line = svgEl('path', { d, fill: 'none', stroke: 'url(#revl)', 'stroke-width': 3, 'stroke-linecap': 'round' });
   svg.append(glow, line);
   months.forEach((m, i) => {
     const last = i === months.length - 1;
-    if (m.total || last) svg.append(svgEl('circle', { cx: pts[i][0], cy: pts[i][1], r: last ? 4.5 : 3, fill: last ? '#FFC933' : '#161619', stroke: last ? 'rgba(255,201,51,.35)' : '#A78BFA', 'stroke-width': last ? 6 : 1.5 }));
-    if (m.total) { const t = svgEl('text', { x: pts[i][0], y: pts[i][1] - 12, 'text-anchor': last ? 'end' : 'middle', fill: last ? '#EDEDEF' : '#A1A1AA', 'font-size': 11.5, 'font-family': 'ui-monospace,SF Mono,Menlo,monospace' }); t.textContent = money(m.total); svg.append(t); }
-    const l = svgEl('text', { x: pts[i][0], y: H - 4, 'text-anchor': i === 0 ? 'start' : last ? 'end' : 'middle', fill: last ? '#EDEDEF' : '#71717A', 'font-size': 11 }); l.textContent = monthLabel(m.month); svg.append(l);
+    if (m.total || last) svg.append(svgEl('circle', { cx: pts[i][0], cy: pts[i][1], r: last ? 4.5 : 3, fill: last ? 'var(--ink)' : 'var(--bg)', stroke: last ? '#FFC933' : 'var(--ink)', 'stroke-width': last ? 3 : 1.5 }));
+    if (m.total) { const t = svgEl('text', { x: pts[i][0], y: pts[i][1] - 12, 'text-anchor': last ? 'end' : 'middle', fill: last ? 'var(--ink)' : 'var(--body)', 'font-size': 13, 'font-weight': 600 }); t.textContent = money(m.total); svg.append(t); }
+    const l = svgEl('text', { x: pts[i][0], y: H - 4, 'text-anchor': i === 0 ? 'start' : last ? 'end' : 'middle', fill: last ? 'var(--ink)' : 'var(--muted)', 'font-size': 12 }); l.textContent = monthLabel(m.month); svg.append(l);
   });
   el.append(svg);
   if (firstRender) for (const p of [glow, line]) { const len = line.getTotalLength(); p.style.setProperty('--len', len); p.classList.add('draw'); }
@@ -424,7 +433,7 @@ function mapsUrl(l) { if (/facebook\.com/.test(l.link || '')) return l.link; ret
 async function logOutcome(l, outcome) {
   const at = new Date().toISOString();
   await act(l.name + ': ' + OUT[outcome][1], async () => {
-    await save('leads', l.id, { ...clean(l), status: outcome, called: true, updatedAt: at });
+    await save('leads', l.id, { ...clean(l), status: outcome, called: true, updatedAt: at, remind: '' });
     await save('calls', uid('c'), { lead: l.id, name: l.name, outcome, at });
   });
 }
@@ -463,7 +472,7 @@ function leadCard(l) {
   card.addEventListener('click', (e) => { if (!e.target.closest('a,button')) openLead(l); });
   const top = h('div', 'lead-top');
   const fit = fitOf(l);
-  if (fit != null) { const f = h('div', 'fit ' + (fit >= 7 ? 'hi' : fit >= 5 ? 'mid' : 'lo')); f.append(h('b', null, String(fit)), h('span', null, 'FIT')); top.append(f); } else top.append(avatar(l.name));
+  if (fit != null) { const f = h('div', 'fit ' + (fit >= 7 ? 'hi' : fit >= 5 ? 'mid' : 'lo')); f.append(h('b', null, String(fit)), h('span', null, 'Fit')); top.append(f); } else top.append(avatar(l.name));
   const m = h('div', 'lead-m');
   m.append(h('div', 'lead-n', l.name), h('div', 'lead-s', [l.trade, l.town].filter(Boolean).join(' · ')));
   top.append(m);
@@ -496,23 +505,46 @@ function leadActions(l, inSheet) {
   return acts;
 }
 
-function renderHot(leads) {
-  const el = $('hot'); el.replaceChildren();
-  const list = leads.filter((l) => FOLLOW.has(l.status || '')).map((l) => ({ l, d: daysSince(l.updatedAt) ?? 99, due: isDue(l) }))
-    .sort((a, b) => (b.due - a.due) || ({ interested: 0, callback: 1, sent: 2, info: 2 }[a.l.status] - { interested: 0, callback: 1, sent: 2, info: 2 }[b.l.status]) || b.d - a.d).slice(0, 6);
-  if (!list.length) { el.append(h('li', 'empty', 'Nobody waiting on you. Nice.')); return; }
-  for (const { l, d } of list) {
-    const li = h('li', 'row clickable');
-    li.addEventListener('click', (e) => { if (!e.target.closest('a,button')) openLead(l); });
-    li.append(avatar(l.name));
-    const m = h('div', 'row-m'); m.append(h('div', 'row-t', l.name));
-    const sub = h('div', 'row-s'); sub.textContent = OUT[l.status][1] + ' · ' + (d >= 99 ? 'no date' : ago(d)); if (isDue(l)) sub.prepend(h('span', 'due-dot', 'Due · ')); m.append(sub);
-    li.append(m);
-    const tel = telOf(l.phone);
-    if (tel) { const a = h('a', 'btn sm icon call'); a.href = 'tel:' + tel; a.setAttribute('aria-label', 'Call ' + l.name); a.append(icon('phone')); li.append(a); const msg = textFor(l); if (msg) { const t = h('a', 'btn sm icon text'); t.href = 'sms:' + tel + '&body=' + encodeURIComponent(msg); t.setAttribute('aria-label', 'Text ' + l.name); t.append(icon('msg')); li.append(t); } }
-    el.append(li);
-  }
+// ---------- needs you: everything waiting on Ryder, most urgent first ----------
+let needAll = false;
+const QUIET = 4; // days before an open deal counts as gone quiet
+const plusDays = (n) => dayKey(Date.now() + n * 864e5);
+const dealQuiet = (d) => (d.remind ? -dayDiff(d.remind) : d.lastTouch ? -dayDiff(d.lastTouch) - QUIET : 0);
+function needsList(it) {
+  const out = [];
+  const s = state.summary.stripe || {};
+  if (s.pastDue) out.push({ w: 0, name: plural(s.pastDue, 'subscription is', 'subscriptions are') + ' past due', sub: 'A card didn’t go through in Stripe', open: () => window.open('https://dashboard.stripe.com/subscriptions?status=past_due', '_blank', 'noopener') });
+  for (const r of billRows()) if (r.due && r.late) out.push({ w: 1, n: r.lateBy, name: r.c.name, sub: money(r.due) + ' monthly was due ' + monthLabel(thisMonth()) + ' ' + r.day, open: () => openClient(r.c), pay: r });
+  for (const d of it.deals) { if (!['Lead', 'Pitched', 'Demo sent', 'Deciding'].includes(d.stage)) continue; const q = dealQuiet(d); if (q >= 0) out.push({ w: d.stage === 'Deciding' ? 2 : d.stage === 'Demo sent' ? 3 : 5, n: q, name: d.name, sub: d.stage + ' · last contact ' + (d.lastTouch ? ago(-dayDiff(d.lastTouch)) : 'not logged'), open: () => openDeal(d), row: d, c: 'deals' }); }
+  const inPlay = new Set(it.deals.map((d) => d.id));
+  const rank = { interested: 2, callback: 3, sent: 4, info: 4 };
+  for (const l of it.leads) if (isDue(l) && (FOLLOW.has(l.status || '') || l.remind) && !inPlay.has(l.id)) out.push({ w: rank[l.status] ?? 5, n: -(dueIn(l) ?? 0), name: l.name, sub: (l.status ? OUT[l.status][1] + ' ' + ago(daysSince(l.updatedAt) ?? 0) : 'Reminder set for today'), open: () => openLead(l), row: l, c: 'leads' });
+  for (const r of it.renewals) { const n = r.renews ? dayDiff(r.renews) : 999; if (n <= 30) out.push({ w: 1, n: 30 - n, name: r.name, sub: n < 0 ? 'Renewal date passed' : 'Domain renews in ' + plural(n, 'day', 'days'), open: () => window.open('https://porkbun.com/account/domainsSpeedy', '_blank', 'noopener') }); }
+  return out.sort((a, b) => a.w - b.w || (b.n || 0) - (a.n || 0));
 }
+function renderNeeds(it) {
+  const el = $('needs'), list = needsList(it); el.replaceChildren();
+  $('need-count').textContent = list.length ? list.length + ' waiting' : '';
+  if (!list.length) el.append(h('p', 'empty', 'Nobody waiting on you. Good time to make calls.'));
+  for (const x of list.slice(0, needAll ? 60 : 6)) {
+    const row = h('div', 'need clickable'); row.onclick = (e) => { if (!e.target.closest('a,button')) x.open(); };
+    const m = h('div', 'row-m'); m.append(h('div', 'row-t', x.name), h('div', 'row-s', x.sub));
+    const a = h('div', 'need-a');
+    if (x.pay) { const b = h('button', 'btn sm', 'Mark paid'); b.type = 'button'; b.onclick = () => markPaid(x.pay); a.append(b); }
+    if (x.row) {
+      const tel = telOf(x.row.phone), msg = x.c === 'leads' ? textFor(x.row) : '';
+      if (tel && msg) { const t = h('a', 'btn sm icon'); t.href = 'sms:' + tel + '&body=' + encodeURIComponent(msg); t.setAttribute('aria-label', 'Text ' + x.name); t.append(icon('msg')); a.append(t); }
+      if (tel) { const c = h('a', 'btn sm icon call'); c.href = 'tel:' + tel; c.setAttribute('aria-label', 'Call ' + x.name); c.append(icon('phone')); a.append(c); }
+      const z = h('button', 'btn sm icon'); z.type = 'button'; z.title = 'Remind me in 3 days'; z.setAttribute('aria-label', 'Remind me about ' + x.name + ' in 3 days'); z.append(icon('clock'));
+      z.onclick = () => save(x.c, x.row.id, { ...clean(x.row), remind: plusDays(3) }, 'Reminder in 3 days'); a.append(z);
+      if (x.c === 'deals') { const k = h('button', 'btn sm icon'); k.type = 'button'; k.title = 'I followed up today'; k.setAttribute('aria-label', 'Followed up with ' + x.name + ' today'); k.append(icon('check')); k.onclick = () => save('deals', x.row.id, { ...clean(x.row), lastTouch: dayKey(Date.now()), remind: '' }, 'Followed up with ' + x.name); a.append(k); }
+    }
+    row.append(avatar(x.name), m, a); el.append(row);
+  }
+  const mb = $('need-more'); mb.hidden = list.length <= 6; mb.textContent = needAll ? 'Show less' : 'Show all ' + list.length;
+}
+$('need-more').onclick = () => { needAll = !needAll; renderNeeds(state.items); };
+const markPaid = (r) => save('payments', uid('p'), { client: r.c.name, amount: r.due, kind: 'Monthly', date: dayKey(Date.now()), month: thisMonth() }, r.c.name + ' marked paid');
 
 // ---------- home: calendar + tasks ----------
 function calKind(t) { const s = t.toLowerCase(); if (s.startsWith('optional')) return 'opt'; if (/exam|presentation/.test(s)) return 'exam'; if (/school|bio|class/.test(s)) return 'school'; if (/work/.test(s)) return 'work'; if (/gym/.test(s)) return 'gym'; return ''; }
@@ -549,7 +581,7 @@ function renderTasks(tasks) {
     c.onclick = () => { row.classList.toggle('done'); c.disabled = true; save('tasks', t.id, { ...clean(t), done: !done }, done ? 'Marked not done' : 'Done: ' + t.title); };
     const tt = h('span', 'task-t clickable', t.title); tt.onclick = () => openTask(t);
     row.append(c, tt);
-    if (t.area) row.append(h('span', 'tag ' + tintFor(t.area), t.area));
+    if (t.area) row.append(h('span', 'tag t-gray', t.area));
     if (done) { const d = h('button', 'del'); d.type = 'button'; d.setAttribute('aria-label', 'Remove ' + t.title); d.append(icon('x')); d.onclick = () => remove('tasks', t.id, 'Removed to-do'); row.append(d); }
     el.append(row);
   }
@@ -565,14 +597,21 @@ function moveBtn(label, deal, to, opts = {}) {
   b.onclick = () => { b.disabled = true; moveDeal(deal, to); };
   return b;
 }
+let dragDeal = null;
 async function moveDeal(deal, to) {
   await act(deal.name + ' → ' + to, async () => {
-    const ok = await save('deals', deal.id, { ...clean(deal), stage: to, lastTouch: dayKey(Date.now()) });
+    const ok = await save('deals', deal.id, { ...clean(deal), stage: to, lastTouch: dayKey(Date.now()), remind: '' });
     if (ok && to === 'Won' && !state.items.clients.some((c) => c.id === deal.id || String(c.name).toLowerCase() === String(deal.name).toLowerCase())) {
-      const founding = state.summary.foundingLeft > 0;
-      await save('clients', deal.id, { name: deal.name, owner: '', area: deal.area || '', plan: 'Website + quote tool', monthly: Number(deal.monthly) || PLAN.MONTHLY, setup: founding ? PLAN.FOUND_PRICE : (Number(deal.setup) || PLAN.SETUP), founding, start: dayKey(Date.now()), site: '', status: 'Active' });
+      const founding = state.summary.foundingLeft > 0 && Number(deal.setup) === PLAN.FOUND_PRICE;
+      await save('clients', deal.id, { name: deal.name, owner: '', area: deal.area || '', plan: deal.pkg || 'Website', monthly: Number(deal.monthly) || 0, setup: Number(deal.setup) || 0, founding, start: dayKey(Date.now()), site: '', status: 'Active' });
     }
   });
+}
+const priceOf = (name) => { const p = PACKAGES.find((x) => x[0] === name) || PACKAGES[0]; return { setup: p[1], monthly: p[2] }; };
+function renderPackages() {
+  const el = $('pk-rows'); el.replaceChildren();
+  for (const [n, su, mo] of PACKAGES) { const tr = h('tr'); tr.append(h('td', null, n), h('td', 'n num', su ? money(su) : '—'), h('td', 'n num', money(mo)), h('td', 'n num', money(su + mo * 12))); el.append(tr); }
+  $('pk-note').textContent = 'One Full Growth client brings in as much each month as ' + (349 / 99).toFixed(1) + ' Get Found clients.';
 }
 function renderPipeline(deals) {
   const st = $('stages'); st.replaceChildren();
@@ -580,15 +619,20 @@ function renderPipeline(deals) {
   const el = $('board'); el.replaceChildren();
   STAGES.forEach((s, si) => {
     const col = h('div', 'col');
+    col.addEventListener('dragover', (e) => { if (dragDeal && dragDeal.stage !== s) { e.preventDefault(); col.classList.add('drop'); } });
+    col.addEventListener('dragleave', (e) => { if (!col.contains(e.relatedTarget)) col.classList.remove('drop'); });
+    col.addEventListener('drop', (e) => { e.preventDefault(); col.classList.remove('drop'); const d = dragDeal; dragDeal = null; if (d && d.stage !== s) moveDeal(d, s); });
     const list = deals.filter((d) => d.stage === s);
     const hd = h('div', 'col-h'); const lab = h('span'); const dot = h('span', 'dot'); dot.style.background = STAGE_COLOR[s]; lab.append(dot, document.createTextNode(s)); hd.append(lab, h('span', 'subtle', String(list.length))); col.append(hd);
     if (!list.length) col.append(h('div', 'empty', s === 'Won' ? 'Your next win lands here' : 'Nothing here'));
     for (const d of list) {
-      const card = h('div', 'deal clickable');
+      const card = h('div', 'deal clickable'); card.draggable = true;
+      card.addEventListener('dragstart', (e) => { dragDeal = d; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', d.name); card.classList.add('drag'); });
+      card.addEventListener('dragend', () => { dragDeal = null; card.classList.remove('drag'); });
       card.addEventListener('click', (e) => { if (!e.target.closest('a,button')) openDeal(d); });
       const tp = h('div', 'deal-top'); tp.append(avatar(d.name)); const nm = h('div'); nm.append(h('div', 'deal-n', d.name));
       const sv = Number(d.setup) || 0, mo = Number(d.monthly) || 0;
-      nm.append(h('div', 'deal-m', [d.trade, mo || sv ? money(sv) + ' + ' + money(mo) + '/mo' : 'Referral partner'].filter(Boolean).join(' · ')));
+      nm.append(h('div', 'deal-m', [d.trade, mo || sv ? (sv ? money(sv) + ' + ' : '') + money(mo) + '/mo' : 'No price yet'].filter(Boolean).join(' · ')));
       tp.append(nm); card.append(tp);
       if (d.next) card.append(h('div', 'deal-x', d.next));
       const a = h('div', 'deal-a');
@@ -652,7 +696,7 @@ function clientPays(c) {
   const em = key(c.email), names = [key(c.name), key(c.owner)].filter(Boolean);
   const charges = ((state.stripe && state.stripe.charges) || []).filter((ch) => (em && key(ch.email) === em) || names.includes(key(ch.name)));
   const kindOf = (a) => (a === Number(c.monthly) ? 'Monthly' : a === Number(c.setup) ? 'Setup fee' : 'Payment');
-  const stripe = charges.map((ch) => { const date = dayKey(ch.created); return { stripe: true, id: ch.id, client: c.name, amount: ch.amount, kind: kindOf(ch.amount), date, month: date.slice(0, 7) }; });
+  const stripe = charges.map((ch) => { const date = dayKey(ch.created); return { stripe: true, id: ch.id, client: c.name, amount: ch.amount, gross: ch.gross, kind: kindOf(ch.gross), date, month: date.slice(0, 7) }; });
   return manual.concat(stripe);
 }
 function renderLedger(payments) {
@@ -681,35 +725,37 @@ function renderStripe(info, s) {
   $('s-failed').textContent = ok ? s.failed30 : '—';
   $('s-pastdue').textContent = ok ? s.pastDue : '—';
 }
-function project(m0, rate) { const out = []; let m = m0; for (let t = 0; t <= 48; t++) { out.push(m); m = m * (1 - PLAN.CHURN) + rate * PLAN.MONTHLY; } return out; }
+const avgFee = () => { const s = state.summary, n = s.payingClients || 0; return n ? Math.round(s.mrr / n) : PLAN.MONTHLY; };
+function project(m0, rate) { const out = []; let m = m0; for (let t = 0; t <= 48; t++) { out.push(m); m = m * (1 - PLAN.CHURN) + rate * avgFee(); } return out; }
 function renderSim() {
   if (!state) return;
   const all = project(state.summary.mrr, simRate);
-  const hit = all.findIndex((v) => v >= PLAN.GOAL);
-  $('sim-rate').textContent = simRate;
+  const hit = all.findIndex((v) => v >= goalNow());
+  $('sim-rate').textContent = simRate; $('sim-goal').textContent = money(goalNow());
+  $('sim-note').textContent = 'Uses your average of ' + money(avgFee()) + ' a month per client, with 3% cancelling each month.';
   $('sim-months').textContent = hit < 0 ? 'over 4 years' : hit === 0 ? 'no time' : hit + (hit === 1 ? ' month' : ' months');
   const pts = all.slice(0, 13);
   const el = $('c-sim'); el.replaceChildren();
   const W = Math.max(260, el.clientWidth), H = 200, M = { t: 12, r: 6, b: 24, l: 46 };
-  const maxY = Math.ceil(Math.max(PLAN.GOAL * 1.2, Math.max(...pts) * 1.1) / 500) * 500;
+  const maxY = Math.ceil(Math.max(goalNow() * 1.2, Math.max(...pts) * 1.1) / 500) * 500;
   const x = (i) => M.l + (W - M.l - M.r) * i / 12, y = (v) => H - M.b - (H - M.t - M.b) * v / maxY;
   const svg = svgEl('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}` });
   const defs = svgEl('defs', {}); const g = svgEl('linearGradient', { id: 'simg', x1: 0, y1: 0, x2: 0, y2: 1 });
-  g.append(svgEl('stop', { offset: 0, 'stop-color': '#FFC933', 'stop-opacity': '.22' }), svgEl('stop', { offset: 1, 'stop-color': '#FFC933', 'stop-opacity': '0' })); defs.append(g); svg.append(defs);
+  g.append(svgEl('stop', { offset: 0, 'stop-color': '#FFC933', 'stop-opacity': '.45' }), svgEl('stop', { offset: 1, 'stop-color': '#FFC933', 'stop-opacity': '0' })); defs.append(g); svg.append(defs);
   for (let v = 0; v <= maxY; v += maxY / 4) {
-    svg.append(svgEl('line', { x1: M.l, x2: W - M.r, y1: Math.round(y(v)) + 0.5, y2: Math.round(y(v)) + 0.5, stroke: 'rgba(255,255,255,.05)' }));
-    const t = svgEl('text', { x: M.l - 8, y: y(v) + 4, 'text-anchor': 'end', fill: '#71717A', 'font-size': 11 }); t.textContent = money(v); svg.append(t);
+    svg.append(svgEl('line', { x1: M.l, x2: W - M.r, y1: Math.round(y(v)) + 0.5, y2: Math.round(y(v)) + 0.5, stroke: 'rgb(var(--k)/.09)' }));
+    const t = svgEl('text', { x: M.l - 8, y: y(v) + 4, 'text-anchor': 'end', fill: 'var(--muted)', 'font-size': 12 }); t.textContent = money(v); svg.append(t);
   }
   const now = new Date();
   const lab = (i) => new Date(now.getFullYear(), now.getMonth() + i, 15).toLocaleDateString('en-US', { month: 'short' });
-  for (let i = 0; i <= 12; i += W < 420 ? 3 : 2) { const t = svgEl('text', { x: x(i), y: H - 4, 'text-anchor': i === 0 ? 'start' : i === 12 ? 'end' : 'middle', fill: '#71717A', 'font-size': 11 }); t.textContent = i === 0 ? 'Now' : lab(i); svg.append(t); }
-  svg.append(svgEl('line', { x1: M.l, x2: W - M.r, y1: y(PLAN.GOAL), y2: y(PLAN.GOAL), stroke: '#4ADE80', 'stroke-dasharray': '4 5', opacity: '.7' }));
-  const gl = svgEl('text', { x: W - M.r, y: y(PLAN.GOAL) - 6, 'text-anchor': 'end', fill: '#4ADE80', 'font-size': 11, 'font-weight': 600 }); gl.textContent = 'Goal ' + money(PLAN.GOAL); svg.append(gl);
+  for (let i = 0; i <= 12; i += W < 420 ? 3 : 2) { const t = svgEl('text', { x: x(i), y: H - 4, 'text-anchor': i === 0 ? 'start' : i === 12 ? 'end' : 'middle', fill: 'var(--muted)', 'font-size': 12 }); t.textContent = i === 0 ? 'Now' : lab(i); svg.append(t); }
+  svg.append(svgEl('line', { x1: M.l, x2: W - M.r, y1: y(goalNow()), y2: y(goalNow()), stroke: 'var(--green)', 'stroke-dasharray': '4 5', opacity: '.7' }));
+  const gl = svgEl('text', { x: W - M.r, y: y(goalNow()) - 6, 'text-anchor': 'end', fill: 'var(--green)', 'font-size': 11, 'font-weight': 600 }); gl.textContent = 'Goal ' + money(goalNow()); svg.append(gl);
   const line = pts.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
   svg.append(svgEl('path', { d: `${line}L${x(12)},${H - M.b}L${x(0)},${H - M.b}Z`, fill: 'url(#simg)' }));
   svg.append(svgEl('path', { d: line, fill: 'none', stroke: '#FFC933', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }));
-  if (hit > 0 && hit <= 12) svg.append(svgEl('circle', { cx: x(hit), cy: y(all[hit]), r: 5, fill: '#4ADE80', stroke: '#161619', 'stroke-width': 2 }));
-  const dot = svgEl('circle', { r: 4.5, fill: '#FFC933', stroke: '#161619', 'stroke-width': 2, opacity: 0 }); svg.append(dot);
+  if (hit > 0 && hit <= 12) svg.append(svgEl('circle', { cx: x(hit), cy: y(all[hit]), r: 5, fill: 'var(--green)', stroke: 'var(--bg)', 'stroke-width': 2 }));
+  const dot = svgEl('circle', { r: 4.5, fill: '#FFC933', stroke: 'var(--bg)', 'stroke-width': 2, opacity: 0 }); svg.append(dot);
   const tip = h('div', 'tip-pop');
   const hitArea = svgEl('rect', { x: M.l, y: 0, width: Math.max(0, W - M.l - M.r), height: H, fill: 'transparent' });
   const show = (ev) => {
@@ -772,6 +818,7 @@ function openSheet({ title, sub, collection, row, id, fields = [], extra = [], d
   if (row && deleteLabel) { const del = h('button', 'btn ghost danger'); del.type = 'button'; del.append(icon('x'), document.createTextNode(deleteLabel)); del.onclick = async () => { closeSheet(); await remove(collection, id, (title || 'Item') + ' removed'); }; foot.append(del); } else foot.append(h('span'));
   const sv = h('button', 'btn pri'); sv.type = 'submit'; sv.append(icon('check'), document.createTextNode(saveLabel || 'Save')); foot.append(sv);
   form.append(foot);
+  for (const f of fields) if (f.onChange) form.elements[f.k].addEventListener('change', (e) => f.onChange(e.target.value, form));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const vals = {};
@@ -789,6 +836,22 @@ function openSheet({ title, sub, collection, row, id, fields = [], extra = [], d
   sh.append(form);
   SHEET.bg.hidden = false; document.body.style.overflow = 'hidden';
   requestAnimationFrame(() => SHEET.bg.classList.add('open'));
+}
+function notesBox(c, row) {
+  const box = h('div'); box.append(h('span', 'lbl', 'Notes history'));
+  const list = h('div', 'log');
+  const paint = () => { list.replaceChildren(); for (const n of [...(row.log || [])].reverse()) { const i = h('div', 'log-i'); i.append(h('time', null, new Date(n.at).toLocaleDateString('en-US', { timeZone: TZ, month: 'short', day: 'numeric' })), h('span', null, n.text)); list.append(i); } };
+  const f = h('form', 'log-f'); const inp = h('input', 'in'); inp.placeholder = 'What happened?'; inp.setAttribute('aria-label', 'New note'); inp.maxLength = 400; inp.autocomplete = 'off';
+  const b = h('button', 'btn', 'Add'); b.type = 'submit'; f.append(inp, b);
+  f.onsubmit = async (e) => {
+    e.preventDefault(); const t = inp.value.trim(); if (!t) return; b.disabled = true;
+    const before = row.log || [];
+    row.log = [...before, { at: new Date().toISOString(), text: t }].slice(-40);
+    if (c === 'deals') { row.lastTouch = dayKey(Date.now()); row.remind = ''; const lt = document.getElementById('f-lastTouch'); if (lt) lt.value = row.lastTouch; }
+    if (await act('Note added', async () => { group.set(c + '\u0000' + row.id, { c, id: row.id, prev: { ...clean(row), log: before } }); return post({ collection: c, id: row.id, data: clean(row) }); })) inp.value = ''; else row.log = before;
+    b.disabled = false; paint();
+  };
+  paint(); box.append(f); list.style.marginTop = '12px'; box.append(list); return box;
 }
 const opts = (arr) => arr.map((v) => Array.isArray(v) ? v : [v, v]);
 
@@ -813,9 +876,9 @@ function openLead(l) {
     if (inPipe) { openDeal(inPipe); return; }
     closeSheet();
     const st = l.status || '';
-    save('deals', l.id, { name: l.name, trade: l.trade || '', area: l.town || '', stage: st === 'sent' ? 'Demo sent' : st === 'info' ? 'Pitched' : st === 'interested' ? 'Deciding' : 'Pitched', setup: PLAN.SETUP, monthly: PLAN.MONTHLY, lastTouch: dayKey(Date.now()), next: '', note: '' }, l.name + ' added to pipeline');
+    save('deals', l.id, { name: l.name, trade: l.trade || '', area: l.town || '', stage: st === 'sent' ? 'Demo sent' : st === 'interested' ? 'Deciding' : 'Pitched', pkg: targetOf(l) === 'ads' ? PACKAGES[1][0] : PACKAGES[0][0], ...priceOf(targetOf(l) === 'ads' ? PACKAGES[1][0] : PACKAGES[0][0]), lastTouch: dayKey(Date.now()), next: '', note: '' }, l.name + ' added to pipeline');
   };
-  extra.push(pb);
+  extra.push(pb, notesBox('leads', l));
   openSheet({
     title: l.name, sub: [l.trade, l.town].filter(Boolean).join(' · ') || 'Lead', collection: 'leads', row: l, id: l.id, deleteLabel: 'Remove lead', extra,
     fields: [
@@ -823,6 +886,7 @@ function openLead(l) {
       { k: 'trade', label: 'Trade' }, { k: 'town', label: 'Town' },
       { k: 'owner', label: 'Owner' }, { k: 'first', label: 'First name' },
       { k: 'phone', label: 'Phone', type: 'tel' },
+      { k: 'remind', label: 'Follow up on', type: 'date' },
       { k: 'status', label: 'Status', type: 'select', options: [['', 'New'], ...OUTCOMES.map((o) => [o[0], o[1]])] },
       { k: 'site', label: 'Website', type: 'select', options: Object.entries(SITE).map(([k, v]) => [k, k ? v[0] : 'Not checked']) },
       { k: 'target', label: 'Calling for', type: 'select', options: TARGET, get: (r) => targetOf(r) },
@@ -832,13 +896,16 @@ function openLead(l) {
       { k: 'notes', label: 'Notes', type: 'textarea', full: true },
       { k: 'tip', label: 'Research notes', type: 'textarea', full: true },
     ],
-    onSave: (d, old) => { if (d.status !== (old.status || '')) { d.updatedAt = new Date().toISOString(); if (d.status) d.called = true; } },
+    onSave: (d, old) => { if (d.status !== (old.status || '')) { d.updatedAt = new Date().toISOString(); if (d.status) d.called = true; if (d.remind === (old.remind || '')) d.remind = ''; } },
   });
 }
+const PKG_OPTS = [['', 'Custom'], ...PACKAGES.map((p) => [p[0], p[0]])];
+const fillPrice = (v, form) => { const p = PACKAGES.find((x) => x[0] === v); if (p) { form.elements.setup.value = p[1]; form.elements.monthly.value = p[2]; } };
 function openDeal(d) {
   const lead = state.items.leads.find((l) => l.id === d.id || String(l.name).toLowerCase() === String(d.name).toLowerCase());
   const extra = [];
   if (lead) { const b = h('button', 'btn'); b.type = 'button'; b.append(icon('phone'), document.createTextNode('Open in call list')); b.onclick = () => openLead(lead); extra.push(b); }
+  extra.push(notesBox('deals', d));
   openSheet({
     title: d.name, sub: (d.stage || 'Deal') + (d.trade ? ' · ' + d.trade : ''), collection: 'deals', row: d, id: d.id, deleteLabel: 'Delete deal', extra,
     fields: [
@@ -846,6 +913,8 @@ function openDeal(d) {
       { k: 'trade', label: 'Trade' }, { k: 'area', label: 'Area' },
       { k: 'stage', label: 'Stage', type: 'select', options: opts([...STAGES, 'Lost']) },
       { k: 'lastTouch', label: 'Last contact', type: 'date' },
+      { k: 'remind', label: 'Follow up on', type: 'date' },
+      { k: 'pkg', label: 'Package', type: 'select', options: PKG_OPTS, onChange: fillPrice },
       { k: 'setup', label: 'Setup fee ($)', type: 'number' }, { k: 'monthly', label: 'Monthly ($)', type: 'number' },
       { k: 'next', label: 'Next step', full: true },
       { k: 'note', label: 'Notes', type: 'textarea', full: true },
@@ -863,6 +932,7 @@ function openClient(c) {
   const inv = h('button', 'btn pri'); inv.type = 'button'; inv.append(icon('receipt'), document.createTextNode('Send invoice')); inv.onclick = () => openInvoice(c);
   const extra = [kv, inv];
   if (c.lastInvoice) { const li = h('p', 'note'); li.append(document.createTextNode('Last invoice: ' + money(c.lastInvoice.amount) + ' \u00b7 ' + (c.lastInvoice.what || '') + ' \u00b7 ' + c.lastInvoice.date + ' ')); if (c.lastInvoice.url) { const a = h('a', 'link', 'View'); a.href = c.lastInvoice.url; a.target = '_blank'; a.rel = 'noopener'; li.append(a); } extra.push(li); }
+  extra.push(notesBox('clients', c));
   openSheet({
     title: c.name, sub: (c.status || 'Active') + ' client', collection: 'clients', row: c, id: c.id, deleteLabel: 'Delete client', extra,
     fields: [
@@ -871,7 +941,7 @@ function openClient(c) {
       { k: 'email', label: 'Email (for invoices)', type: 'email' }, { k: 'phone', label: 'Phone', type: 'tel' },
       { k: 'plan', label: 'Plan', full: true },
       { k: 'monthly', label: 'Monthly ($)', type: 'number' }, { k: 'setup', label: 'Setup fee ($)', type: 'number' },
-      { k: 'start', label: 'Start date', type: 'date' },
+      { k: 'start', label: 'Client since', type: 'date' }, { k: 'billFrom', label: 'Monthly starts on', type: 'date' },
       { k: 'status', label: 'Status', type: 'select', options: opts(['Active', 'Paused', 'Cancelled']) },
       { k: 'site', label: 'Website', type: 'url', full: true, placeholder: 'https://' },
       { k: 'founding', label: 'Founding client', type: 'checkbox', full: true },
@@ -931,14 +1001,73 @@ function previewBtn(l) {
   const a = h('a', 'btn'); a.href = 'sms:' + telOf(l.phone) + '&body=' + encodeURIComponent(previewText(l));
   a.append(icon('send'), document.createTextNode('Preview'));
   a.title = 'Text them a preview and mark it sent';
-  a.addEventListener('click', () => { save('leads', l.id, { ...clean(l), status: 'sent', called: true, updatedAt: new Date().toISOString() }, 'Preview sent to ' + l.name); });
+  a.addEventListener('click', () => { save('leads', l.id, { ...clean(l), status: 'sent', called: true, updatedAt: new Date().toISOString(), remind: '' }, 'Preview sent to ' + l.name); });
   return a;
 }
-function openCallSettings() {
-  const row = state.items.settings.find((x) => x.id === 'main');
-  const help = h('p', 'note', 'This link goes in every preview text. Add {name} where the business name should go, for example https://demo.getpricewink.com/?b={name}. You can also set a link for one business in its pop-up.');
-  openSheet({ title: 'Preview link', sub: 'Used by the Preview button', collection: 'settings', row: row || { previewUrl: DEFAULT_PREVIEW }, id: 'main', extra: [help], detailsLabel: 'Default link',
-    fields: [{ k: 'previewUrl', label: 'Preview link', type: 'url', full: true, required: true }] });
+function setTheme(t) {
+  try { localStorage.setItem('pw-theme', t); } catch { /* private mode */ }
+  document.documentElement.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t;
+}
+function openSettings() {
+  const row = state.items.settings.find((x) => x.id === 'main') || {};
+  let cur = 'light'; try { cur = localStorage.getItem('pw-theme') || 'light'; } catch { /* private mode */ }
+  openSheet({ title: 'Settings', sub: 'Goals, look and preview link', collection: 'settings', id: 'main', detailsLabel: 'Goals',
+    row: { ...row, goal: goalNow(), callGoal: callGoal(), dmGoal: dmGoal(), previewUrl: row.previewUrl || DEFAULT_PREVIEW },
+    extra: [pickRow('Look', [['light', 'Light glass'], ['dark', 'Dark glass'], ['auto', 'Match my device']], cur, setTheme)],
+    fields: [
+      { k: 'goal', label: 'Monthly money goal ($)', type: 'number', full: true, required: true },
+      { k: 'callGoal', label: 'Calls a day', type: 'number' }, { k: 'dmGoal', label: 'DMs a day', type: 'number' },
+      { k: 'previewUrl', label: 'Link used by the Preview button ({name} adds the business name)', type: 'url', full: true, required: true },
+    ] });
+}
+
+// ---------- search and add ----------
+function openFind() {
+  if (!state) return;
+  const wrap = h('div'); const inp = h('input', 'in pal-in'); inp.type = 'search'; inp.placeholder = 'Search, or type a new to-do'; inp.setAttribute('aria-label', 'Search or add'); inp.autocomplete = 'off';
+  const list = h('div', 'pal'); list.style.marginTop = '10px'; wrap.append(inp, list);
+  const go = (fn) => () => { closeSheet(); setTimeout(fn, 230); };
+  const adds = [
+    ['phone', 'Add a business to call', '', go(() => { setTab('calls'); $('lead-form').hidden = false; $('lead-form').elements.name.focus(); })],
+    ['board', 'Add a deal', '', go(() => { setTab('pipeline'); document.querySelector('#view-pipeline details').open = true; $('deal-form').hidden = false; $('deal-form').elements.biz.focus(); })],
+    ['wallet', 'Log a payment', 'Cash, Zelle or check', () => openPayment({ client: '', kind: 'Monthly', date: dayKey(Date.now()) }, true)],
+    ['send', 'Log a DM', 'Counts toward today', () => { closeSheet(); logDm(); }],
+    ['download', 'Export payments for taxes', '', () => { closeSheet(); exportCsv(); }],
+  ];
+  let sel = 0, items = [];
+  const paint = () => {
+    const q = inp.value.trim().toLowerCase(), it = state.items; items = [];
+    const hit = (...f) => f.join(' ').toLowerCase().includes(q);
+    if (!q) items = adds;
+    else {
+      const names = new Set();
+      for (const c of it.clients) if (hit(c.name, c.owner, c.area)) { names.add(c.id); items.push(['users', c.name, 'Client', () => openClient(c)]); }
+      for (const d of it.deals) if (!names.has(d.id) && hit(d.name, d.trade, d.area)) { names.add(d.id); items.push(['board', d.name, 'Deal · ' + d.stage, () => openDeal(d)]); }
+      for (const l of it.leads) if (!names.has(l.id) && hit(l.name, l.trade, l.town, l.owner, l.phone)) items.push(['phone', l.name, [l.trade, l.town].filter(Boolean).join(' · ') || 'Lead', () => openLead(l)]);
+      for (const t of it.tasks) if (hit(t.title)) items.push(['list', t.title, t.done ? 'Done' : 'To-do', () => openTask(t)]);
+      items = items.slice(0, 8);
+      for (const a of adds) if (hit(a[1])) items.push(a);
+      const text = inp.value.trim().slice(0, 120);
+      items.push(['plus', 'Add to-do: ' + text, '', () => { closeSheet(); save('tasks', uid('t'), { title: text, area: '', done: false, order: 100 + it.tasks.length }, 'Added to-do'); }]);
+    }
+    sel = Math.min(sel, items.length - 1); list.replaceChildren();
+    items.forEach(([ic, t, sub, fn], i) => { const b = h('button', 'pal-i' + (i === sel ? ' sel' : '')); b.type = 'button'; const tile = h('span', 'ico'); tile.append(icon(ic)); const m = h('div', 'row-m'); m.append(h('div', 'row-t', t)); if (sub) m.append(h('div', 'row-s', sub)); b.append(tile, m); b.onclick = fn; list.append(b); });
+  };
+  inp.oninput = () => { sel = 0; paint(); };
+  inp.onkeydown = (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; paint(); } else if (e.key === 'Enter') { e.preventDefault(); if (items[sel]) items[sel][3](); } };
+  paint(); openSheet({ title: 'Search or add', sub: 'Clients, deals, leads and to-dos', extra: [wrap] }); inp.focus();
+}
+const logDm = () => save('dms', uid('m'), { at: new Date().toISOString() }, 'DM logged');
+
+// ---------- export ----------
+function exportCsv() {
+  const q = (v) => { let t = String(v ?? ''); if (/^[=+\-@]/.test(t) && isNaN(Number(t))) t = "'" + t; return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const email = (x) => { const c = state.items.clients.find((k) => k.email && k.email.toLowerCase() === x); return c ? c.name : ''; };
+  const rows = state.items.payments.map((p) => [payKey(p), p.client, p.kind, 'Outside Stripe', Number(p.amount) || 0, 0, Number(p.amount) || 0])
+    .concat((state.stripe.charges || []).map((c) => [dayKey(c.created), email(c.email) || c.name, 'Card payment', 'Stripe', c.gross, c.fee, c.amount])).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+  const csv = [['Date', 'Client', 'Type', 'Paid through', 'Paid ($)', 'Stripe fee ($)', 'You kept ($)'], ...rows].map((r) => r.map(q).join(',')).join('\r\n');
+  const a = h('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })); a.download = 'PriceWink payments ' + dayKey(Date.now()) + '.csv'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast(plural(rows.length, 'payment', 'payments') + ' exported');
 }
 
 // ---------- what's working ----------
@@ -1016,23 +1145,30 @@ function openInvoice(c) {
 }
 
 // ---------- payday forecast ----------
+/** What each active client owes this month, and whether it's late. */
+function billRows() {
+  const mk = thisMonth(); const [y, m] = mk.split('-').map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate(), today = Number(dayKey(Date.now()).slice(8, 10));
+  const pm = (p) => p.month || String(p.date || '').slice(0, 7);
+  return state.items.clients.filter((c) => (c.status || 'Active') === 'Active').map((c) => {
+    const from = String(c.billFrom || ''), started = String(c.start || '');
+    const pays = clientPays(c).filter((p) => pm(p) === mk);
+    const paid = pays.reduce((a, p) => a + (Number(p.amount) || 0), 0);
+    const newThisMonth = !from && started.slice(0, 7) === mk;
+    const later = from && from.slice(0, 7) > mk;
+    const day = Math.min(last, Number((from || started).slice(8, 10)) || 1);
+    const fee = Number(c.monthly) || 0;
+    const settled = pays.some((p) => p.kind === 'Monthly') || (fee > 0 && pays.reduce((a, p) => a + (Number(p.gross ?? p.amount) || 0), 0) >= fee);
+    const due = newThisMonth || later || settled ? 0 : fee;
+    return { c, paid, due, day, newThisMonth, later, late: due > 0 && day < today, lateBy: today - day };
+  });
+}
 function renderForecast() {
   const mk = thisMonth(), now = new Date();
   const [y, m] = mk.split('-').map(Number);
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const today = Number(dayKey(Date.now()).slice(8, 10));
-  const key = (s) => String(s || '').trim().toLowerCase();
-  const pm = (p) => p.month || String(p.date || '').slice(0, 7);
-  const rows = state.items.clients.filter((c) => (c.status || 'Active') === 'Active').map((c) => {
-    const started = String(c.start || '');
-    const pays = clientPays(c);
-    const paid = pays.filter((p) => pm(p) === mk).reduce((a, p) => a + (Number(p.amount) || 0), 0);
-    const newThisMonth = started.slice(0, 7) === mk;
-    const day = Math.min(last, Number(started.slice(8, 10)) || 1);
-    const monthlyPaid = pays.some((p) => pm(p) === mk && p.kind === 'Monthly');
-    const due = newThisMonth || monthlyPaid ? 0 : Number(c.monthly) || 0;
-    return { c, paid, due, day, newThisMonth };
-  });
+  const rows = billRows();
   const got = state.summary.thisMonth;
   const due = rows.reduce((a, r) => a + r.due, 0);
   const total = got + due;
@@ -1041,7 +1177,7 @@ function renderForecast() {
   $('fc-got').textContent = money(got);
   $('fc-due').textContent = money(due);
   $('fc-left').textContent = last === today ? 'last day' : plural(last - today, 'day', 'days') + ' left';
-  const scale = Math.max(total, PLAN.GOAL);
+  const scale = Math.max(total, goalNow());
   requestAnimationFrame(() => { $('fc-bar-got').style.width = (got / scale * 100) + '%'; $('fc-bar-due').style.width = (due / scale * 100) + '%'; });
   const el = $('fc-rows'); el.replaceChildren();
   if (!rows.length) el.append(h('li', 'empty', 'No active clients yet.'));
@@ -1049,13 +1185,16 @@ function renderForecast() {
     const li = h('li', 'row clickable'); li.onclick = () => openClient(r.c);
     li.append(avatar(r.c.name));
     const mm = h('div', 'row-m'); mm.append(h('div', 'row-t', r.c.name));
-    const late = r.due && r.day < today;
-    mm.append(h('div', 'row-s', r.due ? 'Monthly due ' + monthLabel(mk) + ' ' + r.day + (late ? ' · late' : '') : r.newThisMonth ? 'New this month · monthly starts next month' : 'Paid this month'));
+    const late = r.late;
+    mm.append(h('div', 'row-s', r.due ? 'Monthly due ' + monthLabel(mk) + ' ' + r.day + (late ? ' · late' : '') : r.later ? 'Monthly starts ' + new Date(r.c.billFrom + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : r.newThisMonth ? 'New this month · monthly starts next month' : Number(r.c.monthly) ? 'Paid this month' : 'No monthly fee set'));
     li.append(mm);
+    if (r.due) { const b = h('button', 'btn sm', 'Mark paid'); b.type = 'button'; b.onclick = (e) => { e.stopPropagation(); markPaid(r); }; li.append(b); }
     li.append(h('span', 'pill ' + (r.due ? (late ? 't-red' : 't-y') : 't-green'), r.due ? money(r.due) + ' due' : money(r.paid) + ' paid'));
     el.append(li);
   }
-  $('fc-next').textContent = 'Next month: ' + money(state.summary.mrr) + ' in monthly fees from ' + plural(state.summary.activeClients, 'client', 'clients') + '.';
+  const nm = new Date(Date.UTC(y, m, 15)).toISOString().slice(0, 7);
+  const nextUp = rows.filter((r) => Number(r.c.monthly) && !(r.c.billFrom && String(r.c.billFrom).slice(0, 7) > nm));
+  $('fc-next').textContent = 'Next month: ' + money(nextUp.reduce((a, r) => a + Number(r.c.monthly), 0)) + ' in monthly fees from ' + plural(nextUp.length, 'client', 'clients') + '.';
 }
 
 // ---------- wins ----------
@@ -1078,7 +1217,10 @@ function winsList() {
     { id: 'client5', t: '5 clients', ic: 'users', cur: nC, goal: 5 },
     { id: 'm1k', t: 'First $1,000 month', ic: 'trophy', cur: bestMonth, goal: 1000, money: true },
     { id: 'mrr1k', t: '$1,000 a month recurring', ic: 'target', cur: s.mrr, goal: 1000, money: true },
+    { id: 'm2500', t: 'First $2,500 month', ic: 'dollar', cur: bestMonth, goal: 2500, money: true },
     { id: 'client10', t: '10 clients', ic: 'trophy', cur: nC, goal: 10 },
+    { id: 'mrr5k', t: '$5,000 a month recurring', ic: 'target', cur: s.mrr, goal: 5000, money: true },
+    { id: 'mrr10k', t: '$10,000 a month recurring', ic: 'trophy', cur: s.mrr, goal: 10000, money: true },
   ].map((w) => ({ ...w, done: w.cur >= w.goal }));
 }
 function renderWins() {
@@ -1118,7 +1260,7 @@ function openWins() {
 function celebrate() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const box = h('div', 'confetti');
-  const cols = ['#FFC933', '#4ADE80', '#60A5FA', '#A78BFA', '#F472B6'];
+  const cols = ['#FFC933', '#0E1B2E', '#FFE28A', '#8FA3C2'];
   for (let i = 0; i < 70; i++) { const p = h('i'); p.style.left = Math.random() * 100 + 'vw'; p.style.background = cols[i % cols.length]; p.style.animationDelay = Math.random() * 0.4 + 's'; p.style.setProperty('--x', (Math.random() * 200 - 100) + 'px'); p.style.setProperty('--r', (Math.random() * 720) + 'deg'); box.append(p); }
   document.body.append(box); setTimeout(() => box.remove(), 2600);
 }
@@ -1156,7 +1298,7 @@ function syncLeadForm() {
 $('lead-form').elements.target.addEventListener('change', syncLeadForm);
 onSubmit('deal-form', async (f) => {
   const v = f.elements.biz.value.trim(); if (!v) return;
-  if (await save('deals', uid('d'), { name: v.slice(0, 80), trade: f.elements.trade.value.trim().slice(0, 60), area: '', stage: f.elements.stage.value, setup: PLAN.SETUP, monthly: PLAN.MONTHLY, lastTouch: dayKey(Date.now()), next: f.elements.step.value.trim().slice(0, 140), note: '' }, 'Added ' + v)) { f.reset(); f.hidden = true; document.querySelector('#view-pipeline details').open = false; }
+  if (await save('deals', uid('d'), { name: v.slice(0, 80), trade: f.elements.trade.value.trim().slice(0, 60), area: '', stage: f.elements.stage.value, pkg: f.elements.pkg.value, ...priceOf(f.elements.pkg.value), lastTouch: dayKey(Date.now()), next: f.elements.step.value.trim().slice(0, 140), note: '' }, 'Added ' + v)) { f.reset(); f.hidden = true; document.querySelector('#view-pipeline details').open = false; }
 });
 onSubmit('pay-form', async (f) => {
   const amt = Number(f.elements.amount.value), date = f.elements.date.value, c = f.elements.client.value.trim();
@@ -1165,7 +1307,15 @@ onSubmit('pay-form', async (f) => {
 });
 document.querySelector('#view-pipeline details').addEventListener('toggle', (e) => { $('deal-form').hidden = !e.target.open; });
 $('insights-btn').addEventListener('click', () => openInsights());
-$('call-settings').addEventListener('click', openCallSettings);
+$('settings').addEventListener('click', () => state && openSettings());
+$('find').addEventListener('click', openFind);
+$('find-k').textContent = /Mac/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
+document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openFind(); } });
+$('dm-add').addEventListener('click', logDm);
+$('export').addEventListener('click', () => state && exportCsv());
+$('deal-pkg').append(...PACKAGES.map((p) => new Option(p[0] + ', ' + (p[1] ? money(p[1]) + ' + ' : '') + money(p[2]) + '/mo', p[0])));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { try { if (localStorage.getItem('pw-theme') === 'auto') setTheme('auto'); } catch { /* private mode */ } });
+if (matchMedia('(hover: hover)').matches) document.addEventListener('pointermove', (e) => { const c = e.target.closest && e.target.closest('.card'); if (!c) return; const b = c.getBoundingClientRect(); c.style.setProperty('--mx', e.clientX - b.left + 'px'); c.style.setProperty('--my', e.clientY - b.top + 'px'); }, { passive: true });
 $('wins').addEventListener('click', openWins);
 $('add-lead-btn').addEventListener('click', () => { const f = $('lead-form'); f.hidden = !f.hidden; if (!f.hidden) f.elements.name.focus(); });
 $('lead-filters').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; leadFilter = b.dataset.f; showCount = 30; document.querySelectorAll('#lead-filters .seg').forEach((x) => x.classList.toggle('on', x === b)); renderLeads(); });
