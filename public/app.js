@@ -446,6 +446,9 @@ async function logOutcome(l, outcome) {
   });
 }
 
+// Clearing someone off the list without calling them. No call is saved, so call counts stay honest.
+const clearLead = (l) => save('leads', l.id, { ...clean(l), status: 'no', updatedAt: new Date().toISOString(), remind: '' }, l.name + ' cleared, no call counted');
+
 function renderCalls(cs) {
   $('c-today').textContent = cs.today;
   $('c-week').textContent = cs.week;
@@ -883,6 +886,12 @@ function openLead(l) {
   const outs = h('div', 'outs');
   for (const [k, label, ic, tint] of OUTCOMES) { const b = h('button', 'out' + ((l.status || '') === k ? ' on ' + tint : '')); b.type = 'button'; b.append(icon(ic), document.createTextNode(label)); b.onclick = () => { closeSheet(); logOutcome(l, k); }; outs.append(b); }
   ob.append(outs); extra.push(ob);
+  if (!['no', 'won'].includes(l.status || '')) {
+    const cb = h('div'); cb.append(h('span', 'lbl', 'Didn’t call them?'));
+    const c = h('button', 'btn'); c.type = 'button'; c.append(icon('ban'), document.createTextNode('Not interested, don’t count a call'));
+    c.onclick = () => { closeSheet(); clearLead(l); };
+    cb.append(c); extra.push(cb);
+  }
   const inPipe = state.items.deals.find((x) => x.id === l.id);
   const pb = h('button', 'btn'); pb.type = 'button'; pb.append(icon('board'), document.createTextNode(inPipe ? 'Open in pipeline' : 'Add to pipeline'));
   pb.onclick = () => {
@@ -909,7 +918,7 @@ function openLead(l) {
       { k: 'notes', label: 'Notes', type: 'textarea', full: true },
       { k: 'tip', label: 'Research notes', type: 'textarea', full: true },
     ],
-    onSave: (d, old) => { if (d.status !== (old.status || '')) { d.updatedAt = new Date().toISOString(); if (d.status) d.called = true; if (d.remind === (old.remind || '')) d.remind = ''; } },
+    onSave: (d, old) => { if (d.status !== (old.status || '')) { d.updatedAt = new Date().toISOString(); if (d.status && d.status !== 'no') d.called = true; if (d.remind === (old.remind || '')) d.remind = ''; } },
   });
 }
 const PKG_OPTS = [['', 'Custom'], ...PACKAGES.map((p) => [p[0], p[0]])];
@@ -1091,7 +1100,7 @@ const DEMO = new Set(['interested', 'sent', 'won']);
 function winRates(by) {
   const m = new Map();
   for (const l of state.items.leads) {
-    if (!l.called && !l.status) continue;
+    if (!l.called && (!l.status || l.status === 'no')) continue;
     const k = by === 'trade' ? normTrade(l.trade) : normTown(l.town);
     if (!k) continue;
     const r = m.get(k) || { k, called: 0, demo: 0, won: 0 };
@@ -1106,7 +1115,7 @@ function openInsights(by = 'trade') {
   for (const [k, t] of [['trade', 'By trade'], ['town', 'By town']]) { const b = h('button', 'seg' + (k === by ? ' on' : ''), t); b.type = 'button'; b.onclick = () => openInsights(k); tabs.append(b); }
   wrap.append(tabs);
   const rows = winRates(by);
-  const reached = state.items.leads.filter((l) => l.called || l.status);
+  const reached = state.items.leads.filter((l) => l.called || (l.status && l.status !== 'no'));
   const demo = reached.filter((l) => DEMO.has(l.status)).length, won = reached.filter((l) => l.status === 'won').length;
   const sum = h('div', 'ins-sum');
   for (const [v, t, c] of [[reached.length, 'called', ''], [demo, 'took a demo', 'b'], [won, 'signed', 'g']]) { const d = h('div', c); d.append(h('b', 'num', String(v)), h('span', null, t)); sum.append(d); }
