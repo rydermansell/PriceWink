@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#0B1626">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Total made</title><link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+<style>
+@font-face{font-family:'Inter Tight';src:url(/inter-tight.woff2) format('woff2');font-weight:100 900}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#0B1626;color:#F5F1E8;font-family:'Inter Tight',-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+main{height:100%;display:flex;flex-direction:column;padding:max(28px,env(safe-area-inset-top)) max(28px,5vw) 0}
+a{color:inherit;text-decoration:none;font-size:20px;display:inline-flex;align-items:center;gap:10px;align-self:flex-start;border-radius:8px}
+a svg{width:34px;height:34px}a b{font-weight:700}
+.mid{margin:auto 0;padding:24px 0}
+p{margin:0;font-size:clamp(20px,2.6vw,34px);font-weight:500;color:#C2CAD6}
+h1{margin:.06em 0 .08em;font-size:clamp(88px,23vw,300px);line-height:.95;font-weight:700;letter-spacing:-.035em;color:#FFC933;font-variant-numeric:tabular-nums}
+#chart{display:block;height:34vh;margin:0 calc(-1*max(28px,5vw));width:100vw;flex:none}
+:focus-visible{outline:3px solid #8DB6FF;outline-offset:4px}
+</style></head><body>
+<main><a href="/#money" aria-label="Back to the dashboard"><svg viewBox="4 3 34 30" aria-hidden="true"><g transform="rotate(-20 18 21)"><path d="M12 13h14.5a2.5 2.5 0 0 1 2.5 2.5v11a2.5 2.5 0 0 1-2.5 2.5H12l-6-8z" fill="#FFC933"/><circle cx="12.6" cy="21" r="2.2" fill="#0B1626"/></g><path d="M32.5 5q.7 2.8 3.5 3.5q-2.8.7-3.5 3.5q-.7-2.8-3.5-3.5q2.8-.7 3.5-3.5z" fill="#FFC933"/></svg><span><b>Price</b>Wink</span></a>
+<div class="mid"><p>Total made</p><h1 id="n">&nbsp;</h1><p id="s">&nbsp;</p></div>
+<svg id="chart" aria-hidden="true" preserveAspectRatio="none"></svg></main>
+<script>
+{
+const $=i=>document.getElementById(i),usd=v=>'$'+Math.round(v).toLocaleString('en-US'),idx=d=>Date.parse(d+'T12:00:00Z')/864e5;
+let data,raf;
+function draw(k){                       // k = 0 to 1: how much of the climb is showing
+  const w=innerWidth,H=$('chart').clientHeight,first=idx(data.points[0].day),last=Math.max(idx(data.today),first+1),x=d=>(idx(d)-first)/(last-first)*w,y=v=>H-12-(v/data.total)*(H-36);
+  let path=`M0 ${y(0)}`;data.points.forEach(p=>{path+=`H${x(p.day)}V${y(p.total)}`});path+=`H${w}`;
+  $('chart').setAttribute('viewBox',`0 0 ${w} ${H}`);
+  $('chart').innerHTML=`<clipPath id="c"><rect width="${w*k}" height="${H}"/></clipPath><g clip-path="url(#c)"><path d="${path}V${H}H0Z" fill="#FFC933" fill-opacity=".14"/><path d="${path}" fill="none" stroke="#FFC933" stroke-width="5" stroke-linejoin="round"/></g>`;
+}
+function play(){
+  if(!data)return;cancelAnimationFrame(raf);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){$('n').textContent=usd(data.total);draw(1);return}
+  const t0=performance.now(),D=2400;
+  const step=t=>{const q=Math.max(0,Math.min(1,(t-t0)/D)),e=1-(1-q)**3;$('n').textContent=usd(data.total*e);draw(e);if(q<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step);
+}
+document.body.onclick=e=>{if(!e.target.closest('a'))play()};addEventListener('keydown',e=>{if(e.key===' '&&!e.repeat){e.preventDefault();play()}});addEventListener('resize',()=>data&&draw(1));
+(async()=>{try{const r=await fetch('/api/total');if(r.status===401){location.href='/login';return}const d=await r.json();if(!r.ok)throw new Error(d.error);
+  if(!d.points.length){$('n').textContent='$0';return}
+  data=d;$('s').textContent='since '+new Date(d.points[0].day+'T12:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',timeZone:'UTC'});await document.fonts.ready;play();
+}catch(e){$('s').textContent='Couldn\u2019t load the total. Refresh to try again.'}})();
+}
+</script></body></html>
