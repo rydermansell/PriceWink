@@ -478,6 +478,45 @@ function renderLeads() {
   $('more').textContent = 'Show ' + Math.min(30, list.length - showCount) + ' more';
 }
 
+// What happened last, the newest note, and the next step, so a card can be read without opening it.
+const shortDate = (iso) => new Date(iso).toLocaleDateString('en-US', { timeZone: TZ, month: 'short', day: 'numeric' });
+function lastNote(row) {
+  const n = (row.log || []).at(-1);
+  if (n && n.text) return { when: shortDate(n.at), text: n.text };
+  const t = String(row.notes || row.note || '').trim();
+  return t ? { when: '', text: t } : null;
+}
+function nextStep(l, tries) {
+  if (webNew(l)) return 'They asked for this, call them first';
+  switch (l.status || '') {
+    case '': return l.called ? 'Call again' : 'First call';
+    case 'noanswer': case 'voicemail': return tries >= 3 ? 'Tried ' + tries + ' times, text them or clear it' : 'Call again';
+    case 'callback': return 'Call them back';
+    case 'sent': return 'Ask if they looked at the preview';
+    case 'info': return 'Ask if they have any questions';
+    case 'interested': return 'Ask if they’re ready to start';
+    default: return '';
+  }
+}
+function recapLine(label, text, when) {
+  const x = h('div', 'rc'); x.append(h('span', 'rc-k', label));
+  const t = h('span', 'rc-t'); if (when) t.append(h('b', null, when + ': ')); t.append(document.createTextNode(text)); x.append(t); return x;
+}
+function recap(l) {
+  const box = h('div', 'recap'), st = l.status || '';
+  const tries = state.items.calls.filter((c) => c.lead === l.id).length;
+  if (st) {
+    const d = daysSince(l.updatedAt);
+    box.append(recapLine('Last', [OUT[st] ? OUT[st][1] : st, d == null ? '' : shortDate(l.updatedAt) + ' (' + ago(d) + ')', tries > 1 ? tries + ' calls' : ''].filter(Boolean).join(' · ')));
+  }
+  const n = lastNote(l);
+  if (n) box.append(recapLine('Note', n.text, n.when));
+  else if (!st && tipBody(l)) box.append(recapLine('Info', tipBody(l)));
+  const nx = nextStep(l, tries);
+  if (nx) { const x = recapLine('Next', nx); x.classList.add('go'); box.append(x); }
+  return box;
+}
+
 function leadCard(l) {
   const card = h('article', 'card lead clickable');
   card.addEventListener('click', (e) => { if (!e.target.closest('a,button')) openLead(l); });
@@ -502,6 +541,7 @@ function leadCard(l) {
   if (di != null) { const ac = h('span', 'chip ' + (di <= 0 ? 't-red' : 't-gray')); ac.append(icon('clock'), document.createTextNode(di <= 0 ? 'Follow-up due' + (di < 0 ? ' \u00b7 ' + (-di) + 'd late' : '') : 'Follow up in ' + di + 'd')); chips.append(ac); }
   else if (l.called && d != null) { const ac = h('span', 'chip t-gray'); ac.append(icon('clock'), document.createTextNode(ago(d))); chips.append(ac); }
   card.append(chips);
+  const rc = recap(l); if (rc.childNodes.length) card.append(rc);
   card.append(leadActions(l));
   return card;
 }
@@ -543,6 +583,7 @@ function renderNeeds(it) {
   for (const x of list.slice(0, needAll ? 60 : 6)) {
     const row = h('div', 'need clickable'); row.onclick = (e) => { if (!e.target.closest('a,button')) x.open(); };
     const m = h('div', 'row-m'); m.append(h('div', 'row-t', x.name), h('div', 'row-s', x.sub));
+    const nt = x.row && lastNote(x.row); if (nt) m.append(h('div', 'need-note', (nt.when ? nt.when + ': ' : '') + nt.text));
     if (x.web) row.classList.add('web');
     const a = h('div', 'need-a');
     if (x.pay) { const b = h('button', 'btn sm', 'Mark paid'); b.type = 'button'; b.onclick = () => markPaid(x.pay); a.append(b); }
@@ -651,6 +692,7 @@ function renderPipeline(deals) {
       nm.append(h('div', 'deal-m', [d.trade, mo || sv ? (sv ? money(sv) + ' + ' : '') + money(mo) + '/mo' : 'No price yet'].filter(Boolean).join(' · ')));
       tp.append(nm); card.append(tp);
       if (d.next) card.append(h('div', 'deal-x', d.next));
+      const dn = lastNote(d); if (dn && dn.text !== d.next) card.append(h('div', 'deal-x note2', (dn.when ? dn.when + ': ' : '') + dn.text));
       const a = h('div', 'deal-a');
       if (si > 0) a.append(moveBtn('', d, STAGES[si - 1], { left: true, icon: true }));
       if (si === 3) a.append(moveBtn('Won', d, 'Won', { primary: true }));
