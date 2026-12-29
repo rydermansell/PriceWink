@@ -468,9 +468,13 @@ function renderLeads() {
   const el = $('leads'); el.replaceChildren();
   const q = query.trim().toLowerCase();
   let list = state.items.leads.filter((l) => q ? [l.name, l.trade, l.town, l.owner].join(' ').toLowerCase().includes(q) : leadFilter === 'due' ? isDue(l) : (leadFilter === 'all' || bucket(l) === leadFilter));
-  if (siteFilter) list = list.filter((l) => siteGroup(l.site) === siteFilter);
-  document.querySelectorAll('#source-filters [data-s]').forEach((x) => { const b = x.querySelector('b'); if (b) b.textContent = list.filter((l) => sourceOf(l) === x.dataset.s).length; });
-  if (sourceFilter) list = list.filter((l) => sourceOf(l) === sourceFilter);
+  // Each row's numbers count what you'd see if you tapped that button, with the other row left as it is.
+  const isNeed = (l, w) => !w || (w === 'ads' ? targetOf(l) === 'ads' && l.ads === 'broken' : siteGroup(l.site) === w);
+  const isFrom = (l, src) => !src || sourceOf(l) === src;
+  const count = (sel, fn) => document.querySelectorAll(sel).forEach((x) => { const b = x.querySelector('b'); if (b) b.textContent = list.filter((l) => fn(l, x)).length; });
+  count('#source-filters [data-s]', (l, x) => isFrom(l, x.dataset.s) && isNeed(l, siteFilter));
+  count('#site-filters [data-w]', (l, x) => isNeed(l, x.dataset.w) && isFrom(l, sourceFilter));
+  list = list.filter((l) => isNeed(l, siteFilter) && isFrom(l, sourceFilter));
   const rank = { interested: 0, callback: 1, sent: 2, info: 2, voicemail: 3, noanswer: 4, won: 5, no: 6 };
   list.sort((a, b) => {
     if (leadFilter === 'due' && !q) return ((rank[a.status] ?? 9) - (rank[b.status] ?? 9)) || ((dueIn(a) ?? 0) - (dueIn(b) ?? 0));
