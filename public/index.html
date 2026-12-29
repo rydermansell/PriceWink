@@ -14,7 +14,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-180.png?v=3">
-<link rel="stylesheet" href="/app.css?v=13">
+<link rel="stylesheet" href="/app.css?v=14">
 </head>
 <body>
 <div class="scene" aria-hidden="true"><svg viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice">
@@ -209,6 +209,7 @@
       <select class="in" name="target" aria-label="Calling for"><option value="website">Calling for: Website</option><option value="ads">Calling for: Meta ads</option></select>
       <select class="in" name="ads" aria-label="Their Meta ads" hidden><option value="">Their Meta ads?</option><option value="broken">Running, targeting broken</option><option value="none">No ads</option><option value="boosting">Only boosting posts</option><option value="stopped">Used to run, stopped</option><option value="running">Running, look fine</option></select>
       <select class="in" name="site" aria-label="Website"><option value="">Website?</option><option value="none">No website</option><option value="facebook">Facebook only</option><option value="weak">Weak site</option><option value="site">Has website</option></select>
+      <select class="in" name="source" aria-label="Found on"><option value="facebook">Found on: Facebook</option><option value="google">Found on: Google</option><option value="other">Found on: Other</option></select>
       <button class="btn pri" type="submit">Save business</button>
     </form>
 
@@ -221,6 +222,11 @@
       <button class="seg" type="button" data-f="all">All <b id="f-all">0</b></button>
     </div>
     <div class="search"><svg class="i"><use href="#i-search"/></svg><input class="in" id="q" type="search" placeholder="Search name, trade or town" aria-label="Search the call list" autocomplete="off"></div>
+    <div class="chips" id="source-filters" style="margin-bottom:8px">
+      <button class="seg mini on" type="button" data-s="">Found anywhere</button>
+      <button class="seg mini" type="button" data-s="facebook">Facebook <b>0</b></button>
+      <button class="seg mini" type="button" data-s="google">Google <b>0</b></button>
+    </div>
     <div class="chips" id="site-filters" style="margin-bottom:12px">
       <button class="seg mini on" type="button" data-w="">Any website</button>
       <button class="seg mini" type="button" data-w="nosite">No website</button>
@@ -295,6 +301,6 @@
   <footer class="foot"><span id="updated">PriceWink</span><button type="button" id="logout">Sign out</button></footer>
 </main>
 <div class="toast" id="toast" hidden></div>
-<script src="/app.js?v=13"></script>
+<script src="/app.js?v=14"></script>
 </body>
 </html>

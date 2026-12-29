@@ -23,6 +23,10 @@ const ADS_PICK = [['broken', 'Running, targeting broken'], ['none', 'No ads'], [
 // What PriceWink sells: name, setup, monthly.
 const PACKAGES = [['Get Found', 249, 99], ['Get Leads (Meta ads)', 0, 200], ['Meta ads + AI texting', 0, 300], ['Full Growth', 249, 349]];
 const TARGET = [['website', 'Website'], ['ads', 'Meta ads']];
+// Where the business was found. Ryder adds Facebook finds by hand (order 400), the researched list came from Google.
+const SOURCE = [['facebook', 'Facebook'], ['google', 'Google'], ['website', 'My website'], ['other', 'Other']];
+const SOURCE_NAME = Object.fromEntries(SOURCE);
+const sourceOf = (l) => (SOURCE_NAME[l.source] ? l.source : /^web-/.test(l.id || '') ? 'website' : Number(l.order) === 400 ? 'facebook' : 'google');
 const targetOf = (l) => (l.target === 'ads' ? 'ads' : 'website');
 
 const $ = (id) => document.getElementById(id);
@@ -53,7 +57,7 @@ const callGoal = () => Number(settings().callGoal) || PLAN.CALL_GOAL;
 const dmGoal = () => Number(settings().dmGoal) || 10;
 const settings = () => (state && state.items.settings.find((x) => x.id === 'main')) || {};
 
-let state = null, simRate = 2, tab = 'home', leadFilter = 'todo', siteFilter = '', query = '', showCount = 30;
+let state = null, simRate = 2, tab = 'home', leadFilter = 'todo', siteFilter = '', sourceFilter = '', query = '', showCount = 30;
 
 // ---------- data ----------
 async function load() {
@@ -465,6 +469,8 @@ function renderLeads() {
   const q = query.trim().toLowerCase();
   let list = state.items.leads.filter((l) => q ? [l.name, l.trade, l.town, l.owner].join(' ').toLowerCase().includes(q) : leadFilter === 'due' ? isDue(l) : (leadFilter === 'all' || bucket(l) === leadFilter));
   if (siteFilter) list = list.filter((l) => siteGroup(l.site) === siteFilter);
+  document.querySelectorAll('#source-filters [data-s]').forEach((x) => { const b = x.querySelector('b'); if (b) b.textContent = list.filter((l) => sourceOf(l) === x.dataset.s).length; });
+  if (sourceFilter) list = list.filter((l) => sourceOf(l) === sourceFilter);
   const rank = { interested: 0, callback: 1, sent: 2, info: 2, voicemail: 3, noanswer: 4, won: 5, no: 6 };
   list.sort((a, b) => {
     if (leadFilter === 'due' && !q) return ((rank[a.status] ?? 9) - (rank[b.status] ?? 9)) || ((dueIn(a) ?? 0) - (dueIn(b) ?? 0));
@@ -534,6 +540,7 @@ function leadCard(l) {
   const chips = h('div', 'lead-chips');
   if (targetOf(l) === 'ads') { const av = ADS[l.ads || ''] || ADS['']; const ac = h('span', 'chip ' + av[1]); ac.append(icon('bolt'), document.createTextNode(av[0])); chips.append(ac); }
   else { const sv = SITE[l.site || ''] || SITE['']; const sc = h('span', 'chip ' + sv[1]); sc.append(icon('globe'), document.createTextNode(sv[0])); chips.append(sc); }
+  { const fc = h('span', 'chip t-gray'); fc.append(icon('search'), document.createTextNode(sourceOf(l) === 'other' ? 'Other source' : 'From ' + SOURCE_NAME[sourceOf(l)])); chips.append(fc); }
   if (l.first || l.owner) { const oc = h('span', 'chip t-gray'); oc.append(icon('users'), document.createTextNode(l.first || String(l.owner).split(/[ ,(]/)[0])); chips.append(oc); }
   if (l.phone) chips.append(h('span', 'chip t-gray num', l.phone));
   const d = daysSince(l.updatedAt);
@@ -954,6 +961,7 @@ function openLead(l) {
       { k: 'status', label: 'Status', type: 'select', options: [['', 'New'], ...OUTCOMES.map((o) => [o[0], o[1]])] },
       { k: 'site', label: 'Website', type: 'select', options: Object.entries(SITE).map(([k, v]) => [k, k ? v[0] : 'Not checked']) },
       { k: 'target', label: 'Calling for', type: 'select', options: TARGET, get: (r) => targetOf(r) },
+      { k: 'source', label: 'Found on', type: 'select', options: SOURCE, get: (r) => sourceOf(r) },
       { k: 'ads', label: 'Their Meta ads', type: 'select', options: [['', 'Not checked'], ...ADS_PICK] },
       { k: 'link', label: 'Link', type: 'url', placeholder: 'https://' },
       { k: 'preview', label: 'Preview link (just for them)', type: 'url', full: true, placeholder: 'Leave empty to use your default' },
@@ -1347,7 +1355,7 @@ onSubmit('task-form', async (f) => {
 onSubmit('lead-form', async (f) => {
   const v = f.elements.name.value.trim(); if (!v) return;
   let id = slug(v); if (state.items.leads.some((l) => l.id === id)) id = id.slice(0, 32) + '-' + Date.now().toString(36).slice(-5);
-  const data = { name: v.slice(0, 90), trade: f.elements.trade.value.trim(), town: f.elements.town.value.trim(), phone: f.elements.phone.value.trim(), owner: f.elements.owner.value.trim(), first: f.elements.owner.value.trim().split(' ')[0] || '', site: f.elements.site.value, target: f.elements.target.value === 'ads' ? 'ads' : 'website', ads: f.elements.ads.value, status: '', called: false, notes: '', tip: '', order: 400 };
+  const data = { name: v.slice(0, 90), trade: f.elements.trade.value.trim(), town: f.elements.town.value.trim(), phone: f.elements.phone.value.trim(), owner: f.elements.owner.value.trim(), first: f.elements.owner.value.trim().split(' ')[0] || '', site: f.elements.site.value, target: f.elements.target.value === 'ads' ? 'ads' : 'website', ads: f.elements.ads.value, source: f.elements.source.value, status: '', called: false, notes: '', tip: '', order: 400 };
   if (await save('leads', id, data, 'Added ' + v)) {
     const keepTarget = f.elements.target.value;
     f.reset(); f.elements.target.value = keepTarget; syncLeadForm();
@@ -1383,6 +1391,7 @@ if (matchMedia('(hover: hover)').matches) document.addEventListener('pointermove
 $('wins').addEventListener('click', openWins);
 $('add-lead-btn').addEventListener('click', () => { const f = $('lead-form'); f.hidden = !f.hidden; if (!f.hidden) f.elements.name.focus(); });
 $('lead-filters').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; leadFilter = b.dataset.f; showCount = 30; document.querySelectorAll('#lead-filters .seg').forEach((x) => x.classList.toggle('on', x === b)); renderLeads(); });
+$('source-filters').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (!b) return; sourceFilter = b.dataset.s; showCount = 30; document.querySelectorAll('#source-filters .seg').forEach((x) => x.classList.toggle('on', x === b)); renderLeads(); });
 $('site-filters').addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (!b) return; siteFilter = b.dataset.w; showCount = 30; document.querySelectorAll('#site-filters .seg').forEach((x) => x.classList.toggle('on', x === b)); renderLeads(); });
 $('q').addEventListener('input', (e) => { query = e.target.value; showCount = 30; renderLeads(); });
 $('more').addEventListener('click', () => { showCount += 30; renderLeads(); });
