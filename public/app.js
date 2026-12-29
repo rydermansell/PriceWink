@@ -556,6 +556,10 @@ function leadCard(l) {
   card.append(leadActions(l));
   return card;
 }
+// Their ads in Meta's Ad Library: the saved link to their page's ads, or a search for their name.
+const AD_LIB = 'https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US';
+const hasAdLink = (l) => /^https:\/\/(www\.)?facebook\.com\/ads\/library\//.test(l.adLink || '');
+const adsUrl = (l) => (hasAdLink(l) ? l.adLink : AD_LIB + '&search_type=keyword_exact_phrase&q=' + encodeURIComponent(String(l.name || '').replace(/[,.]?\s*llc\.?$|\.$/i, '')));
 function leadActions(l, inSheet) {
   const acts = h('div', inSheet ? 'sheet-acts' : 'lead-acts');
   const tel = telOf(l.phone);
@@ -563,6 +567,7 @@ function leadActions(l, inSheet) {
   const msg = textFor(l);
   if (tel && msg) { const a = h('a', 'btn text'); a.href = 'sms:' + tel + '&body=' + encodeURIComponent(msg); a.append(icon('msg'), document.createTextNode('Text')); acts.append(a); }
   if (tel && !['won', 'no'].includes(l.status || '')) acts.append(previewBtn(l));
+  if (targetOf(l) === 'ads') { const ad = h('a', 'btn'); ad.href = adsUrl(l); ad.target = '_blank'; ad.rel = 'noopener'; ad.append(icon('bolt'), document.createTextNode(hasAdLink(l) ? 'See ad' : 'Find ad')); acts.append(ad); }
   const mp = h('a', 'btn' + (inSheet ? '' : ' icon')); mp.href = mapsUrl(l); mp.target = '_blank'; mp.rel = 'noopener'; mp.setAttribute('aria-label', 'Open ' + l.name + ' on the map'); mp.append(icon('pin')); if (inSheet) mp.append(document.createTextNode('Map')); acts.append(mp);
   return acts;
 }
@@ -968,6 +973,7 @@ function openLead(l) {
       { k: 'source', label: 'Found on', type: 'select', options: SOURCE, get: (r) => sourceOf(r) },
       { k: 'ads', label: 'Their Meta ads', type: 'select', options: [['', 'Not checked'], ...ADS_PICK] },
       { k: 'link', label: 'Link', type: 'url', placeholder: 'https://' },
+      { k: 'adLink', label: 'Their ads (Ad Library link)', type: 'url', full: true, placeholder: 'Leave empty to search by their name' },
       { k: 'preview', label: 'Preview link (just for them)', type: 'url', full: true, placeholder: 'Leave empty to use your default' },
       { k: 'notes', label: 'Notes', type: 'textarea', full: true },
       { k: 'tip', label: 'Research notes', type: 'textarea', full: true },
