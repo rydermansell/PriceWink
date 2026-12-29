@@ -1400,7 +1400,7 @@ $('site-filters').addEventListener('click', (e) => { const b = e.target.closest(
 $('q').addEventListener('input', (e) => { query = e.target.value; showCount = 30; renderLeads(); });
 $('more').addEventListener('click', () => { showCount += 30; renderLeads(); });
 $('rate').addEventListener('input', (e) => { simRate = Number(e.target.value) || 1; renderSim(); });
-$('refresh').addEventListener('click', load);
+$('refresh').addEventListener('click', () => { $('refresh').classList.add('spin'); location.reload(); });
 $('logout').addEventListener('click', async () => { await fetch('/api/logout', { method: 'POST' }); location.href = '/login'; });
 document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
 document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => {
@@ -1409,7 +1409,18 @@ document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('clic
 }));
 let lastW = window.innerWidth;
 window.addEventListener('resize', () => { if (state && Math.abs(window.innerWidth - lastW) > 20) { lastW = window.innerWidth; drawMonths(state.summary.months); if (tab === 'money') renderSim(); } });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(); });
+// Coming back to the dashboard: get the latest leads, and reload the page if a newer version is out (never while something is being typed or edited).
+const appVersion = (html) => (html.match(/app\.js\?v=(\d+)/) || [])[1];
+const MY_VERSION = appVersion(document.documentElement.outerHTML);
+async function checkVersion() {
+  try {
+    const r = await fetch('/', { credentials: 'same-origin', cache: 'no-store' });
+    const v = r.ok && appVersion(await r.text());
+    const busy = (SHEET.bg && SHEET.bg.classList.contains('open')) || !$('lead-form').hidden || !$('deal-form').hidden || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+    if (v && Number(v) > Number(MY_VERSION) && !busy) location.reload();
+  } catch { /* offline, try again next time */ }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { load(); checkVersion(); } });
 (() => {
   const c = $('pwcard'); if (!c || matchMedia('(hover: none)').matches) return;
   const w = c.parentElement;
