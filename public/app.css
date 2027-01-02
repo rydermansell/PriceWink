@@ -574,3 +574,7 @@ tr.clickable:hover td{background:rgb(var(--k)/.025)}
 .range::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:#FFC933}
 .need.web .avatar{background:linear-gradient(180deg,#FFE07E,#FFC933);color:#1A1400}
 @media(max-width:560px){.need.web{flex-wrap:wrap}.need.web .row-m{flex-basis:calc(100% - 50px)}.need.web .need-a{margin-left:43px}}
+
+/* split payments */
+.split{margin-top:14px}.split-t{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;color:var(--muted)}.split-t b{font-size:16px;font-weight:600;color:var(--ink)}
+.split .list{margin:10px 0 12px}.split-line{margin-top:12px;font-size:13px}.split-err{color:var(--red)}

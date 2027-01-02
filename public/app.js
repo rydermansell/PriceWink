@@ -582,6 +582,7 @@ function needsList(it) {
   const s = state.summary.stripe || {};
   if (s.pastDue) out.push({ w: 0, name: plural(s.pastDue, 'subscription is', 'subscriptions are') + ' past due', sub: 'A card didn’t go through in Stripe', open: () => window.open('https://dashboard.stripe.com/subscriptions?status=past_due', '_blank', 'noopener') });
   for (const r of billRows()) if (r.due && r.late) out.push({ w: 1, n: r.lateBy, name: r.c.name, sub: money(r.due) + ' monthly was due ' + monthLabel(thisMonth()) + ' ' + r.day, open: () => openClient(r.c), pay: r });
+  for (const r of billRows()) { const x = r.split && r.split.next; if (!x) continue; const n = dayDiff(x.date); if (n <= 1) out.push({ w: 1, n: -n, name: r.c.name, sub: exact(x.left) + (n < 0 ? ' was due ' + partDay(x.date) : n ? ' is due tomorrow' : ' is due today') + ' · ' + exact(r.split.left) + ' left in all', open: () => openClient(r.c), part: r }); }
   for (const d of it.deals) { if (!['Lead', 'Pitched', 'Demo sent', 'Deciding'].includes(d.stage)) continue; const q = dealQuiet(d); if (q >= 0) out.push({ w: d.stage === 'Deciding' ? 2 : d.stage === 'Demo sent' ? 3 : 5, n: q, name: d.name, sub: d.stage + ' · last contact ' + (d.lastTouch ? ago(-dayDiff(d.lastTouch)) : 'not logged'), open: () => openDeal(d), row: d, c: 'deals' }); }
   for (const l of it.leads) if (webNew(l) && isDue(l)) out.push({ w: -1, n: Date.parse(l.webAt) / 1e6, name: l.name, web: true, sub: (l.webAsk ? 'Asked about ' + l.webAsk : 'Asked for a demo') + ' on your website ' + sinceShort(l.webAt), open: () => openLead(l), row: l, c: 'leads' });
   const inPlay = new Set(it.deals.map((d) => d.id));
@@ -603,6 +604,7 @@ function renderNeeds(it) {
     if (x.web) row.classList.add('web');
     const a = h('div', 'need-a');
     if (x.pay) { const b = h('button', 'btn sm', 'Mark paid'); b.type = 'button'; b.onclick = () => markPaid(x.pay); a.append(b); }
+    if (x.part) { const b = h('button', 'btn sm', 'Log it'); b.type = 'button'; b.setAttribute('aria-label', 'Log a payment from ' + x.name); b.onclick = () => logPart(x.part.c, x.part.split); a.append(b); }
     if (x.row) {
       const tel = telOf(x.row.phone), msg = x.c === 'leads' ? textFor(x.row) : '';
       if (tel && msg) { const t = h('a', 'btn sm icon'); t.href = 'sms:' + tel + '&body=' + encodeURIComponent(msg); t.setAttribute('aria-label', 'Text ' + x.name); t.append(icon('msg')); a.append(t); }
@@ -737,6 +739,8 @@ function renderClients(clients, payments) {
     const kv = h('div', 'kv');
     for (const [l, v] of [['Monthly', money(c.monthly)], ['Paid so far', money(paid)], ['Client for', days == null ? '—' : days + (days === 1 ? ' day' : ' days')]]) { const d = h('div'); d.append(h('span', null, l), h('b', 'num', v)); kv.append(d); }
     card.append(kv);
+    const sp = splitOf(c);
+    if (sp && sp.next) card.append(h('div', 'split-line', exact(sp.left) + ' left on a split · next ' + exact(sp.next.left) + ' on ' + partDay(sp.next.date)));
     const f = h('div', 'foot-row'); f.append(h('span', null, c.plan || ''));
     const site = String(c.site || '');
     if (site.startsWith('https://') || site.startsWith('http://')) { const a = h('a', 'link'); a.href = site; a.target = '_blank'; a.rel = 'noopener'; a.append(document.createTextNode(site.replace(/^https?:\/\/(www\.)?/, '')), icon('arrow')); f.append(a); }
@@ -783,7 +787,7 @@ function renderLedger(payments) {
     const d = h('button', 'del'); d.type = 'button'; d.setAttribute('aria-label', 'Delete payment'); d.append(icon('x'));
     d.onclick = () => remove('payments', p.id, 'Payment deleted');
     const tdDel = h('td'); tdDel.append(d);
-    tr.append(h('td', null, payDate(p)), h('td', null, p.client || ''), h('td', null, p.kind || ''), h('td', 'n num', money(p.amount)), tdDel);
+    tr.append(h('td', null, payDate(p)), h('td', null, p.client || ''), h('td', null, kindLabel(p.kind)), h('td', 'n num', money(p.amount)), tdDel);
     el.append(tr);
   }
 }
@@ -1012,7 +1016,7 @@ function openClient(c) {
     d.append(h('span', null, l === 'Paid so far' ? 'Paid so far \u203a' : l), h('b', 'num', v)); kv.append(d);
   }
   const inv = h('button', 'btn pri'); inv.type = 'button'; inv.append(icon('receipt'), document.createTextNode('Send invoice')); inv.onclick = () => openInvoice(c);
-  const extra = [kv, inv];
+  const extra = [kv, inv, splitBox(c)];
   if (c.lastInvoice) { const li = h('p', 'note'); li.append(document.createTextNode('Last invoice: ' + money(c.lastInvoice.amount) + ' \u00b7 ' + (c.lastInvoice.what || '') + ' \u00b7 ' + c.lastInvoice.date + ' ')); if (c.lastInvoice.url) { const a = h('a', 'link', 'View'); a.href = c.lastInvoice.url; a.target = '_blank'; a.rel = 'noopener'; li.append(a); } extra.push(li); }
   extra.push(notesBox('clients', c));
   openSheet({
@@ -1030,6 +1034,49 @@ function openClient(c) {
     ],
   });
 }
+/** Set up or change a split: the total, then up to five payments with dates. A blank amount takes whatever is left. */
+function openSplit(c) {
+  const sp = splitOf(c), row = { total: sp ? sp.total : Number(c.monthly) || '' };
+  (sp ? sp.parts : [{ date: dayKey(Date.now()) }]).forEach((x, i) => { row['d' + i] = x.date; row['a' + i] = x.amount || ''; });
+  const fields = [{ k: 'total', label: 'Total to split ($)', type: 'number', full: true, required: true }];
+  for (let i = 0; i < 5; i++) fields.push({ k: 'd' + i, label: 'Payment ' + (i + 1) + ' due', type: 'date' }, { k: 'a' + i, label: 'Amount ($)', type: 'number', placeholder: 'The rest' });
+  const err = h('p', 'note split-err'); err.setAttribute('role', 'alert'); err.hidden = true;
+  const extra = [h('p', 'note', 'Leave one amount blank and it takes whatever is left.'), err];
+  if (sp) { const off = h('button', 'btn'); off.type = 'button'; off.append(icon('x'), document.createTextNode('Remove this split')); off.onclick = async () => { closeSheet(); const d = clean(c); delete d.split; await save('clients', c.id, d, 'Split removed'); }; extra.push(off); }
+  openSheet({
+    title: c.name, sub: 'Split a payment', collection: 'clients', row, id: c.id, fields, extra, saveLabel: 'Save split', detailsLabel: 'Payments',
+    submit: async (v) => {
+      const bad = (t) => { err.textContent = t; err.hidden = false; err.scrollIntoView({ block: 'nearest' }); return false; };
+      const cents = (n) => Math.round(n * 100) / 100, parts = [];
+      for (let i = 0; i < 5; i++) { if (v['a' + i] && !v['d' + i]) return bad('Payment ' + (i + 1) + ' needs a date.'); if (v['d' + i]) parts.push({ date: v['d' + i], amount: cents(v['a' + i]) }); }
+      if (parts.length < 2) return bad('Add at least two payments to split it.');
+      if (parts.some((x) => x.amount < 0)) return bad('Amounts can’t be negative.');
+      const blank = parts.filter((x) => !x.amount), sum = cents(parts.reduce((a, x) => a + x.amount, 0));
+      if (blank.length > 1) return bad('Only one amount can be left blank.');
+      if (blank.length) { if (sum >= v.total) return bad('The other payments already add up to ' + exact(sum) + '.'); blank[0].amount = cents(v.total - sum); }
+      else if (sum !== cents(v.total)) return bad('Those add up to ' + exact(sum) + ', not ' + exact(v.total) + '.');
+      parts.sort((a, b) => a.date.localeCompare(b.date));
+      return save('clients', c.id, { ...clean(c), split: { total: cents(v.total), parts } }, 'Split saved');
+    },
+  });
+}
+/** The split section on a client: how much is in, what's left, and each payment with its date. */
+function splitBox(c) {
+  const box = h('div', 'split'), sp = splitOf(c);
+  const edit = h('button', 'btn'); edit.type = 'button'; edit.append(icon('wallet'), document.createTextNode(sp ? 'Edit split' : 'Split a payment')); edit.onclick = () => openSplit(c);
+  if (!sp) { box.append(edit); return box; }
+  const top = h('div', 'split-t'); top.append(h('b', null, sp.left ? exact(sp.left) + ' left' : 'All paid'), h('span', null, exact(sp.paid) + ' of ' + exact(sp.total) + ' paid'));
+  const bar = h('div', 'bar'), fill = h('i', 'g'); bar.append(fill); requestAnimationFrame(() => { fill.style.width = Math.min(100, sp.paid / sp.total * 100) + '%'; });
+  const ul = h('ul', 'list');
+  for (const x of sp.parts) {
+    const late = x.left && dayDiff(x.date) < 0, li = h('li', 'row'), m = h('div', 'row-m');
+    m.append(h('div', 'row-t', partDay(x.date)), h('div', 'row-s', !x.left ? 'Paid' : x.left < x.amount ? exact(x.left) + ' still owed' : late ? 'Late' : 'Not paid yet'));
+    li.append(m, h('span', 'pill ' + (!x.left ? 't-green' : late ? 't-red' : 't-y'), exact(x.amount))); ul.append(li);
+  }
+  const acts = h('div', 'sheet-acts');
+  if (sp.next) { const b = h('button', 'btn pri'); b.type = 'button'; b.append(icon('check'), document.createTextNode('Log payment')); b.onclick = () => logPart(c, sp); acts.append(b); }
+  acts.append(edit); box.append(top, bar, ul, acts); return box;
+}
 function openClientPayments(c) {
   const key = (s) => String(s || '').trim().toLowerCase();
   const list = clientPays(c).sort((a, b) => payKey(b).localeCompare(payKey(a)));
@@ -1038,7 +1085,7 @@ function openClientPayments(c) {
   if (!list.length) ul.append(h('li', 'row', 'No payments logged yet.'));
   for (const p of list) {
     const li = h('li', p.stripe ? 'row' : 'row clickable'); if (!p.stripe) li.onclick = () => openPayment(p);
-    const m = h('div', 'row-m'); m.append(h('div', 'row-t', p.kind || 'Payment'), h('div', 'row-s', payDate(p) + (p.stripe ? ' \u00b7 paid through Stripe' : ' \u00b7 tap to edit')));
+    const m = h('div', 'row-m'); m.append(h('div', 'row-t', kindLabel(p.kind) || 'Payment'), h('div', 'row-s', payDate(p) + (p.stripe ? ' \u00b7 paid through Stripe' : ' \u00b7 tap to edit')));
     li.append(m, h('b', 'num', money(p.amount))); ul.append(li);
   }
   const add = h('button', 'btn pri'); add.type = 'button'; add.append(icon('check'), document.createTextNode('Add payment'));
@@ -1054,11 +1101,11 @@ function payList() {
 function openPayment(p, isNew) {
   payList();
   openSheet({
-    title: p.client || 'Payment', sub: isNew ? 'New payment' : money(p.amount) + ' · ' + (p.kind || 'Payment') + ' · ' + payDate(p), collection: 'payments', row: p, id: isNew ? uid('p') : p.id, deleteLabel: isNew ? null : 'Delete payment',
+    title: p.client || 'Payment', sub: isNew ? 'New payment' : money(p.amount) + ' · ' + (kindLabel(p.kind) || 'Payment') + ' · ' + payDate(p), collection: 'payments', row: p, id: isNew ? uid('p') : p.id, deleteLabel: isNew ? null : 'Delete payment',
     fields: [
       { k: 'client', label: 'Business', full: true, required: true, list: 'pay-names' },
       { k: 'amount', label: 'Amount ($)', type: 'number', required: true },
-      { k: 'kind', label: 'Type', type: 'select', options: opts(['Setup fee', 'Monthly', 'Other']) },
+      { k: 'kind', label: 'Type', type: 'select', options: opts(['Setup fee', 'Monthly', ['Partial', 'Partial payment'], 'Other']) },
       { k: 'date', label: 'Date', type: 'date', required: true, get: (r) => payKey(r) },
     ],
     onSave: (d) => { d.month = d.date.slice(0, 7); d.amount = Math.round(d.amount * 100) / 100; },
@@ -1211,7 +1258,7 @@ function openInvoice(c) {
     title: c.name, sub: 'New invoice', row: { email: c.email || '', amount, what, description: '' }, extra: [note], detailsLabel: 'Invoice', saveLabel: 'Send invoice',
     fields: [
       { k: 'email', label: 'Client email', type: 'email', full: true, required: true },
-      { k: 'what', label: 'For', type: 'select', options: opts(['Setup fee', 'Monthly', 'Other']) },
+      { k: 'what', label: 'For', type: 'select', options: opts(['Setup fee', 'Monthly', ['Partial', 'Partial payment'], 'Other']) },
       { k: 'amount', label: 'Amount ($)', type: 'number', required: true },
       { k: 'description', label: 'Note on invoice (optional)', full: true, placeholder: 'PriceWink website + quote tool' },
     ],
@@ -1227,6 +1274,29 @@ function openInvoice(c) {
 }
 
 // ---------- payday forecast ----------
+// ---------- split payments ----------
+const exact = (v) => { const n = Math.round(Number(v) * 100) / 100; return '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
+const kindLabel = (k) => (k === 'Partial' ? 'Partial payment' : k || '');
+const partDay = (k) => new Date(k + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const sameClient = (p, c) => String(p.client || '').trim().toLowerCase() === String(c.name || '').trim().toLowerCase();
+const logPart = (c, sp) => openPayment({ client: c.name, amount: sp.next.left, kind: 'Partial', date: dayKey(Date.now()) }, true);
+/**
+ * A client's split ({ total, parts: [{ date, amount }] }) with what's been paid worked in. Payments typed "Partial payment" fill it
+ * in order, so paying a little more or less on one date just moves the next one. usedIn(month) is how much of that month's partials went here.
+ */
+function splitOf(c) {
+  const s = c.split; if (!s || !(Number(s.total) > 0) || !Array.isArray(s.parts) || !s.parts.length) return null;
+  const total = Number(s.total), from = s.parts[0].date.slice(0, 7), used = {};
+  let paid = 0;
+  for (const p of state.items.payments.filter((p) => p.kind === 'Partial' && sameClient(p, c) && payKey(p).slice(0, 7) >= from).sort((a, b) => payKey(a).localeCompare(payKey(b)))) {
+    const take = Math.min(Number(p.amount) || 0, Math.round((total - paid) * 100) / 100); if (take <= 0) continue;
+    paid = Math.round((paid + take) * 100) / 100; const k = payKey(p).slice(0, 7); used[k] = (used[k] || 0) + take;
+  }
+  let pool = paid;
+  const parts = s.parts.map((x) => { const got = Math.min(pool, x.amount); pool = Math.round((pool - got) * 100) / 100; return { ...x, left: Math.round((x.amount - got) * 100) / 100 }; });
+  return { total, paid, left: Math.round((total - paid) * 100) / 100, parts, next: parts.find((x) => x.left > 0) || null, usedIn: (mk) => used[mk] || 0 };
+}
+
 /** What each active client owes this month, and whether it's late. */
 function billRows() {
   const mk = thisMonth(); const [y, m] = mk.split('-').map(Number);
@@ -1240,9 +1310,13 @@ function billRows() {
     const later = from && from.slice(0, 7) > mk;
     const day = Math.min(last, Number((from || started).slice(8, 10)) || 1);
     const fee = Number(c.monthly) || 0;
-    const settled = pays.some((p) => p.kind === 'Monthly') || (fee > 0 && pays.reduce((a, p) => a + (Number(p.gross ?? p.amount) || 0), 0) >= fee);
-    const due = newThisMonth || later || settled ? 0 : fee;
-    return { c, paid, due, day, newThisMonth, later, late: due > 0 && day < today, lateBy: today - day };
+    const split = splitOf(c), toSplit = split ? split.usedIn(mk) : 0;
+    const settled = pays.some((p) => p.kind === 'Monthly') || (fee > 0 && pays.reduce((a, p) => a + (Number(p.gross ?? p.amount) || 0), 0) - toSplit >= fee);
+    // Partial payments that aren't part of a split come off this month's fee.
+    const partial = Math.max(0, pays.filter((p) => p.kind === 'Partial').reduce((a, p) => a + (Number(p.amount) || 0), 0) - toSplit);
+    const due = newThisMonth || later || settled ? 0 : fee - partial;
+    const splitDue = split ? split.parts.filter((x) => x.date.slice(0, 7) <= mk).reduce((a, x) => a + x.left, 0) : 0;
+    return { c, paid, due, split, splitDue, day, newThisMonth, later, late: due > 0 && day < today, lateBy: today - day };
   });
 }
 function renderForecast() {
@@ -1252,7 +1326,7 @@ function renderForecast() {
   const today = Number(dayKey(Date.now()).slice(8, 10));
   const rows = billRows();
   const got = state.summary.thisMonth;
-  const due = rows.reduce((a, r) => a + r.due, 0);
+  const due = rows.reduce((a, r) => a + r.due + r.splitDue, 0);
   const total = got + due;
   $('fc-end').textContent = now.toLocaleDateString('en-US', { timeZone: TZ, month: 'short' }) + ' ' + last;
   $('fc-total').textContent = money(total);
@@ -1268,7 +1342,13 @@ function renderForecast() {
     li.append(avatar(r.c.name));
     const mm = h('div', 'row-m'); mm.append(h('div', 'row-t', r.c.name));
     const late = r.late;
-    mm.append(h('div', 'row-s', r.due ? 'Monthly due ' + monthLabel(mk) + ' ' + r.day + (late ? ' · late' : '') : r.later ? 'Monthly starts ' + new Date(r.c.billFrom + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : r.newThisMonth ? 'New this month · monthly starts next month' : Number(r.c.monthly) ? 'Paid this month' : 'No monthly fee set'));
+    const sp = r.split && r.split.next ? r.split : null, spLate = sp && dayDiff(sp.next.date) < 0;
+    if (sp && !r.due) {
+      mm.append(h('div', 'row-s', exact(sp.paid) + ' of ' + exact(sp.total) + ' paid · ' + exact(sp.next.left) + ' due ' + partDay(sp.next.date) + (spLate ? ' · late' : '')));
+      const b = h('button', 'btn sm', 'Log it'); b.type = 'button'; b.setAttribute('aria-label', 'Log a payment from ' + r.c.name); b.onclick = (e) => { e.stopPropagation(); logPart(r.c, sp); };
+      li.append(mm, b, h('span', 'pill ' + (spLate ? 't-red' : 't-y'), exact(sp.left) + ' left')); el.append(li); continue;
+    }
+    mm.append(h('div', 'row-s', r.due ? 'Monthly due ' + monthLabel(mk) + ' ' + r.day + (late ? ' · late' : '') + (sp ? ' · ' + exact(sp.left) + ' left on a split' : '') : r.later ? 'Monthly starts ' + new Date(r.c.billFrom + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : r.newThisMonth ? 'New this month · monthly starts next month' : Number(r.c.monthly) ? 'Paid this month' : 'No monthly fee set'));
     li.append(mm);
     if (r.due) { const b = h('button', 'btn sm', 'Mark paid'); b.type = 'button'; b.onclick = (e) => { e.stopPropagation(); markPaid(r); }; li.append(b); }
     li.append(h('span', 'pill ' + (r.due ? (late ? 't-red' : 't-y') : 't-green'), r.due ? money(r.due) + ' due' : money(r.paid) + ' paid'));
